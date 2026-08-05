@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed
+Accepted
 
 ---
 
@@ -10,7 +10,7 @@ Proposed
 
 The Juliet's House Volunteer Platform allows volunteers to attach supporting documents, such as photographs and videos, while capturing field observations.
 
-Initially these documents support Observation Reports, but future platform capabilities are expected to require document management as well, including:
+The implemented Document Service supports documents associated with Observation Reports. Future platform capabilities are expected to require document management as well, including:
 
 - Official Intakes
 - Foster Management
@@ -21,15 +21,15 @@ Initially these documents support Observation Reports, but future platform capab
 
 Managing documents independently within each Business Service would duplicate validation logic, storage logic, and future enhancements.
 
-The platform requires a reusable architectural approach that separates document management from business-specific workflows.
+The platform uses a reusable architectural approach that separates document management from business-specific workflows. This need has been realized through the Document Service.
 
 ---
 
 ## Decision
 
-The platform will implement a reusable **Document Service** as a Platform Service.
+The platform implements a reusable **Document Service** as an established Platform Service.
 
-Business Services requiring document management will consume the Document Service rather than implementing document handling themselves.
+Business Services requiring document management consume the Document Service rather than implementing document handling themselves.
 
 The Document Service is responsible for the technical management of documents.
 
@@ -48,6 +48,8 @@ The Document Service is responsible for:
 - Returning document metadata
 - Associating documents with business artifacts
 - Abstracting physical storage implementation
+
+The service provides a consistent document-management capability for multiple Business Services while remaining independent of storage technology.
 
 The service does **not** implement business rules.
 
@@ -80,7 +82,8 @@ The Document Service is a reusable Platform Service consumed by Business Service
 ### Positive
 
 - Eliminates duplicate document handling logic.
-- Encourages reuse across multiple Business Services.
+- Provides consistent document management across multiple Business Services.
+- Keeps Business Services independent of storage technology.
 - Simplifies future storage migrations.
 - Enables future document capabilities without changing Business Services.
 - Improves maintainability through separation of concerns.
@@ -96,7 +99,7 @@ These tradeoffs are considered acceptable given the expected growth of the platf
 
 ## Future Evolution
 
-The Document Service may later support capabilities including:
+Possible future enhancements to the Document Service include:
 
 - Virus scanning
 - OCR
@@ -109,7 +112,7 @@ The Document Service may later support capabilities including:
 - Cloud storage providers
 - Document lifecycle management
 
-These capabilities may be added without changing Business Services.
+These capabilities are not implementation commitments and may be added without changing Business Services.
 
 ---
 
@@ -139,4 +142,7 @@ Storage should remain an implementation detail managed by the Document Service.
 - ADR-002 – Reusable Business Services
 - ADR-003 – Dedicated GraphQL Integration Layer
 - ADR-004 – Observation-First Business Model
+- Capture Field Observation
+- Review Observation Report
+- Publish Observation Report
 - Documentation Style Guide
