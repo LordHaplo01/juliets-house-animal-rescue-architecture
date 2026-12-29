@@ -1,0 +1,322 @@
+{
+  "id": "aQkn3BUCPchFR7Ol",
+  "name": "JH_TASK_Coordination_Laundry_DEV",
+  "active": false,
+  "activeVersionId": null,
+  "versionId": "4e5ad3c9-413e-45ab-ab12-5c3ca109a8da",
+  "nodes": [
+    {
+      "id": "016b1871-53c3-4c77-bbc4-47868f308bd4",
+      "name": "Laundry Demo Page Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "jh-task-coordination-dev",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "aa6c4138-5706-469e-8adc-49263a53d647",
+      "notes": "Requires Authentik forward-auth on this exact production AND test path. The proxy must overwrite client identity headers and direct backend access must not bypass it. Do not activate until verified."
+    },
+    {
+      "id": "bb901870-1885-4328-b0db-db51917d1727",
+      "name": "Build Mobile Laundry Experience",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const incoming = $input.first().json || {};\nconst headers = incoming.headers || {};\nconst keys = Object.keys(headers).filter(key => key.toLowerCase() === 'x-authentik-uid');\nconst uid = keys.length === 1 ? headers[keys[0]] : null;\nif (typeof uid !== 'string' || !uid.trim() || /[\\r\\n,]/.test(uid)) {\n  return [{json:{statusCode:401,html:'<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Authentication required</title><p>Sign in through the protected route to continue.</p></html>'}}];\n}\nconst host = typeof headers.host === 'string' ? headers.host.toLowerCase() : '';\nconst platformHost = host === 'juliets-house.michaelramon.net';\nconst pageUrl = typeof incoming.webhookUrl === 'string' && incoming.webhookUrl\n  ? incoming.webhookUrl : 'https://n8n.michaelramon.net/webhook/jh-task-coordination-dev';\nif (!platformHost && !pageUrl.startsWith('https://')) return [{json:{statusCode:503,html:'Protected development webhook URL is unavailable'}}];\nconst config = JSON.stringify({apiUrl:platformHost ? '/api' : pageUrl.replace(/\\/$/,'')+'/api'}).replace(/</g,'\\u003c');\nconst html = \"<!doctype html>\\n<html lang=\\\"en\\\">\\n<head>\\n<meta charset=\\\"utf-8\\\">\\n<meta name=\\\"viewport\\\" content=\\\"width=device-width, initial-scale=1\\\">\\n<meta name=\\\"theme-color\\\" content=\\\"#315d47\\\">\\n<title>Juliet's House — Laundry Coordination</title>\\n<style>\\n:root{font-family:system-ui,-apple-system,\\\"Segoe UI\\\",sans-serif;color:#203128;background:#f1f5f2;--green:#315d47;--line:#d7e1da}*{box-sizing:border-box}body{margin:0}header{background:var(--green);color:#fff;padding:1.2rem max(1rem,calc((100% - 900px)/2))}h1{margin:0;font-size:clamp(1.35rem,4vw,2rem)}header p{margin:.35rem 0 0}main{width:min(100% - 1.2rem,900px);margin:1rem auto 3rem}.notice{padding:.8rem 1rem;background:#fff2c7;border:1px solid #e5d28c;border-radius:.65rem;line-height:1.45}.panel{background:white;border:1px solid var(--line);border-radius:.75rem;padding:1rem;margin-top:.9rem;box-shadow:0 2px 8px #1530220c}h2{margin:0 0 .8rem;font-size:1.15rem}label{display:block;font-weight:650;margin:.65rem 0 .3rem}input,button{font:inherit}input{width:100%;min-height:2.7rem;padding:.5rem .7rem;border:1px solid #aebcb2;border-radius:.45rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.7rem}button{border:0;border-radius:.45rem;padding:.6rem .85rem;min-height:2.55rem;font-weight:700;cursor:pointer}.primary{background:var(--green);color:white}.secondary{background:#e8efea;color:#203128}.danger{background:#fce6e6;color:#812424}.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.65rem}.card{border:1px solid var(--line);border-radius:.6rem;padding:.8rem;margin-top:.65rem}.card h3{margin:0 0 .35rem;font-size:1rem}.meta,.empty{color:#5f7067;font-size:.92rem;line-height:1.5}.status{display:none;padding:.7rem .8rem;margin-top:.7rem;border-radius:.5rem;white-space:pre-wrap}.status.show{display:block}.error{background:#ffeded;color:#812121}.success{background:#e4f5e9;color:#1f6032}[hidden]{display:none!important}\\n</style>\\n</head>\\n<body>\\n<header><h1>Juliet's House — Laundry Coordination</h1><p>Development experience · authenticated by the existing platform</p></header>\\n<main>\\n<div class=\\\"notice\\\"><strong>Development only:</strong> this page requires the configured Authentik-protected route. Access is not production-ready. Task creation, eligibility, Commitments, and coordinator actions are authorized by the Business Service.</div>\\n<section class=\\\"panel\\\"><h2 id=\\\"welcome\\\">Loading your platform access…</h2><p id=\\\"identity\\\" class=\\\"meta\\\"></p><div id=\\\"message\\\" class=\\\"status\\\" role=\\\"status\\\" aria-live=\\\"polite\\\"></div></section>\\n<section class=\\\"panel\\\" id=\\\"create-panel\\\" hidden><h2>Create Laundry Task</h2><form id=\\\"create-form\\\"><label for=\\\"description\\\">Laundry work needed</label><input id=\\\"description\\\" name=\\\"description\\\" required placeholder=\\\"Wash and return accumulated laundry\\\"><div class=\\\"grid\\\"><div><label for=\\\"minimum\\\">Minimum coverage</label><input id=\\\"minimum\\\" name=\\\"minimumCoverage\\\" type=\\\"number\\\" min=\\\"1\\\" step=\\\"1\\\" required></div><div><label for=\\\"capacity\\\">Task capacity</label><input id=\\\"capacity\\\" name=\\\"capacity\\\" type=\\\"number\\\" min=\\\"1\\\" step=\\\"1\\\" required></div></div><div class=\\\"actions\\\"><button class=\\\"primary\\\" type=\\\"submit\\\">Create Task</button></div></form></section>\\n<section class=\\\"panel\\\" id=\\\"available-panel\\\" hidden><h2>Available Laundry Tasks</h2><div id=\\\"available\\\"></div></section>\\n<section class=\\\"panel\\\" id=\\\"my-panel\\\" hidden><h2>My Commitments</h2><div id=\\\"mine\\\"></div></section>\\n<section class=\\\"panel\\\" id=\\\"coordinator-panel\\\" hidden><h2>Coordinator view — Tasks and coverage</h2><div id=\\\"coordinator\\\"></div></section>\\n<div class=\\\"actions\\\"><button type=\\\"button\\\" id=\\\"refresh\\\" class=\\\"secondary\\\">Refresh Tasks</button></div>\\n</main>\\n<script id=\\\"laundry-config\\\" type=\\\"application/json\\\">__LAUNDRY_CONFIG__</script>\\n<script>\\nconst apiUrl = JSON.parse(document.querySelector('#laundry-config').textContent).apiUrl;\\nconst message = document.querySelector('#message');\\nlet access = null;\\nlet refreshing = false;\\nasync function api(payload) {\\n  const response = await fetch(apiUrl, { method: 'POST', credentials: 'include',\\n    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), redirect: 'error' });\\n  let data;\\n  try { data = await response.json(); }\\n  catch { throw new Error('Sign in through the protected development route, then retry.'); }\\n  if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);\\n  return data;\\n}\\nfunction node(tag, cls, text) {\\n  const element = document.createElement(tag);\\n  if (cls) element.className = cls;\\n  if (text !== undefined) element.textContent = text;\\n  return element;\\n}\\nfunction notice(text, bad = false) {\\n  message.textContent = text;\\n  message.className = 'status show ' + (bad ? 'error' : 'success');\\n}\\nfunction coverage(item) {\\n  return `Coverage ${item.activeCommitments} / ${item.task.minimumCoverage} minimum; ${item.availablePositions} available; ${item.task.status}`;\\n}\\nfunction action(label, cls, confirmation, payload, success) {\\n  const button = node('button', cls, label);\\n  button.type = 'button';\\n  button.addEventListener('click', async () => {\\n    if (button.disabled || !confirm(confirmation)) return;\\n    button.disabled = true;\\n    try {\\n      const result = await api(payload);\\n      notice(success + (result.notificationRequired ? ' Volunteer notification is still required; no message was sent.' : ''));\\n      await refresh();\\n    } catch (error) {\\n      notice(error.message, true);\\n      // A capacity conflict or duplicate claim must refresh stale task cards.\\n      await refresh();\\n    } finally { button.disabled = false; }\\n  });\\n  return button;\\n}\\nasync function refresh() {\\n  if (!access || refreshing) return;\\n  refreshing = true;\\n  try {\\n    if (access.laundryEligible) {\\n      const result = await api({ operation: 'list_available' });\\n      if (!Array.isArray(result.tasks)) throw new Error('Task list response is invalid');\\n      const target = document.querySelector('#available');\\n      target.replaceChildren();\\n      if (!result.tasks.length) target.append(node('p', 'empty', 'No eligible open Laundry Tasks have available positions.'));\\n      for (const item of result.tasks) {\\n        const card = node('article', 'card');\\n        card.append(node('h3', '', item.task.description), node('p', 'meta', coverage(item)));\\n        if (access.canCommit && item.task.status === 'open' && item.availablePositions > 0) {\\n          card.append(action('Claim Task', 'primary', 'Confirm that you are accepting responsibility for this Laundry Task?',\\n            { operation: 'confirm_commitment', taskId: item.task.id, confirmed: true }, 'Commitment accepted.'));\\n        }\\n        target.append(card);\\n      }\\n    }\\n    if (access.canView) {\\n      const result = await api({ operation: 'my_commitments' });\\n      if (!Array.isArray(result.commitments)) throw new Error('Commitment history response is invalid');\\n      const target = document.querySelector('#mine');\\n      target.replaceChildren();\\n      if (!result.commitments.length) target.append(node('p', 'empty', 'No Laundry Commitments yet.'));\\n      for (const item of result.commitments) {\\n        const card = node('article', 'card');\\n        card.append(node('h3', '', item.status === 'active' ? 'Accepted Commitment' : 'Withdrawn Commitment'),\\n          node('p', 'meta', `${item.taskId}; ${item.status}; accepted ${new Date(item.createdAt).toLocaleString()}`));\\n        if (item.withdrawnAt) card.append(node('p', 'meta', `Withdrawn ${new Date(item.withdrawnAt).toLocaleString()}`));\\n        if (item.status === 'active' && access.canWithdraw) {\\n          card.append(action('Withdraw', 'danger', 'Confirm withdrawal of your responsibility for this Task?',\\n            { operation: 'withdraw_commitment', commitmentId: item.id, confirmed: true }, 'Commitment withdrawn.'));\\n        }\\n        target.append(card);\\n      }\\n    }\\n    if (access.canCoordinate) await refreshCoordinator();\\n  } catch (error) { notice(error.message, true); }\\n  finally { refreshing = false; }\\n}\\nasync function refreshCoordinator() {\\n  const result = await api({ operation: 'coordinator_tasks' });\\n  if (!Array.isArray(result.tasks)) throw new Error('Coordinator response is invalid');\\n  const target = document.querySelector('#coordinator');\\n  target.replaceChildren();\\n  if (!result.tasks.length) target.append(node('p', 'empty', 'No Laundry Tasks yet.'));\\n  for (const item of result.tasks) {\\n    const card = node('article', 'card');\\n    card.append(node('h3', '', item.task.description), node('p', 'meta', coverage(item)));\\n    if (!item.commitments.length) card.append(node('p', 'empty', 'No Commitments.'));\\n    for (const person of item.commitments) {\\n      card.append(node('p', 'meta', `${person.volunteerName}: ${person.status}; accepted by ${person.committedByName} on ${new Date(person.createdAt).toLocaleString()}`\\n        + (person.withdrawnAt ? `; withdrawn ${new Date(person.withdrawnAt).toLocaleString()}` : '')));\\n    }\\n    if (item.task.status === 'open') {\\n      const actions = node('div', 'actions');\\n      for (const [operation, label] of [['close_task', 'Close Task'], ['cancel_task', 'Cancel Task']]) {\\n        actions.append(action(label, operation === 'cancel_task' ? 'danger' : 'secondary',\\n          `Confirm ${label.toLowerCase()}? Existing Commitment history will be retained.`,\\n          { operation, taskId: item.task.id }, `${label} saved. This does not verify work completion.`));\\n      }\\n      card.append(actions);\\n    }\\n    target.append(card);\\n  }\\n}\\ndocument.querySelector('#refresh').addEventListener('click', refresh);\\ndocument.querySelector('#create-form').addEventListener('submit', async (event) => {\\n  event.preventDefault();\\n  const form = event.currentTarget;\\n  const button = form.querySelector('button');\\n  if (button.disabled) return;\\n  const values = new FormData(form);\\n  const description = String(values.get('description') || '').trim();\\n  const minimumCoverage = Number(values.get('minimumCoverage'));\\n  const capacity = Number(values.get('capacity'));\\n  if (!description || !Number.isSafeInteger(minimumCoverage) || minimumCoverage < 1\\n      || !Number.isSafeInteger(capacity) || capacity < minimumCoverage || capacity > 2147483647) {\\n    notice('Enter a description, a positive minimum coverage, and capacity at least that minimum.', true);\\n    return;\\n  }\\n  button.disabled = true;\\n  try {\\n    await api({ operation: 'create_laundry_task', description, minimumCoverage, capacity });\\n    form.reset();\\n    notice('Laundry Task created. It remains open until manually closed or canceled.');\\n    await refresh();\\n  } catch (error) { notice(error.message, true); }\\n  finally { button.disabled = false; }\\n});\\nasync function start() {\\n  try {\\n    const result = await api({ operation: 'bootstrap' });\\n    if (!result || typeof result.displayName !== 'string') throw new Error('Platform access response is invalid');\\n    // Earlier SQL bootstrap responses omit canView, but successful bootstrap\\n    // itself requires can_view_tasks. An explicit false still remains false.\\n    access = { ...result, canView: result.canView === undefined ? true : result.canView === true };\\n    document.querySelector('#welcome').textContent = 'Welcome, ' + access.displayName;\\n    document.querySelector('#identity').textContent = 'Identity and permissions were resolved by the authenticated Business Service.';\\n    for (const [selector, visible] of [['#create-panel', access.canCreateLaundry], ['#available-panel', access.laundryEligible],\\n      ['#my-panel', access.canView], ['#coordinator-panel', access.canCoordinate]]) {\\n      document.querySelector(selector).hidden = !visible;\\n    }\\n    await refresh();\\n  } catch (error) {\\n    document.querySelector('#welcome').textContent = 'Platform access unavailable';\\n    notice(error.message, true);\\n  }\\n}\\nstart();\\n\\n</script>\\n</body>\\n</html>\\n\".replace('__LAUNDRY_CONFIG__', config);\nreturn [{ json: { statusCode: 200, html } }];"
+      }
+    },
+    {
+      "id": "34df1f54-59fd-45e4-bcf3-ddf5bc15dc6b",
+      "name": "Respond with Laundry Experience",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        0
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "eae26ee7-7df4-43e7-8e28-72c2f444bd94",
+      "name": "Laundry Business Service Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        224
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jh-task-coordination-dev/api",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "a859ec83-35ad-4bfe-b5ea-1f53c90af849",
+      "notes": "Requires Authentik forward-auth on this exact production AND test path. The proxy must overwrite client identity headers and direct backend access must not bypass it. Do not activate until verified."
+    },
+    {
+      "id": "b58c35fe-c4ec-4d85-9cd4-337485cc7b35",
+      "name": "Extract Authentik Identity and Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Identity is accepted only from the trusted Authentik proxy header.\n// The owner must protect both webhook routes and prevent direct-header spoofing.\nconst incoming = $input.first().json || {};\nconst headers = incoming.headers || {};\nconst header = (name) => {\n  const keys = Object.keys(headers).filter((key) => key.toLowerCase() === name);\n  return keys.length === 1 && typeof headers[keys[0]] === 'string' ? headers[keys[0]] : '';\n};\nconst reject = (statusCode, error) => [{ json: { canQuery: false, statusCode, body: { error } } }];\nconst authentikUid = header('x-authentik-uid').trim();\nif (!authentikUid || /[\\r\\n,]/.test(authentikUid)) return reject(401, 'Authenticated Authentik identity is required');\nif (header('sec-fetch-site') === 'cross-site') return reject(403, 'Cross-site requests are not allowed');\nconst origin = header('origin');\nif (origin) {\n  const requestHost = header('host').toLowerCase();\n  const expectedOrigin = requestHost === 'juliets-house.michaelramon.net'\n    ? 'https://juliets-house.michaelramon.net'\n    : typeof incoming.webhookUrl === 'string'\n      ? incoming.webhookUrl.match(/^https?:\\/\\/[^/]+/)?.[0] : 'https://n8n.michaelramon.net';\n  if (!expectedOrigin || origin !== expectedOrigin) return reject(403, 'Request origin is not allowed');\n}\nif (!/^application\\/json(?:\\s*;|$)/i.test(header('content-type'))) return reject(415, 'Content-Type must be application/json');\nlet request = incoming.body;\nif (typeof request === 'string') {\n  try { request = JSON.parse(request); }\n  catch { return reject(400, 'Request body must be valid JSON'); }\n}\nif (!request || typeof request !== 'object' || Array.isArray(request)) return reject(400, 'Request body must be a JSON object');\nconst allowed = ['bootstrap', 'list_available', 'my_commitments', 'coordinator_tasks',\n  'create_laundry_task', 'confirm_commitment', 'withdraw_commitment', 'close_task', 'cancel_task'];\nif (!allowed.includes(request.operation)) return reject(400, 'Unsupported Task Coordination operation');\nconst payload = { operation: request.operation };\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif (['confirm_commitment', 'close_task', 'cancel_task'].includes(request.operation)) {\n  if (typeof request.taskId !== 'string' || !uuid.test(request.taskId)) return reject(400, 'A valid Task identifier is required');\n  payload.taskId = request.taskId;\n}\nif (request.operation === 'withdraw_commitment') {\n  if (typeof request.commitmentId !== 'string' || !uuid.test(request.commitmentId)) return reject(400, 'A valid Commitment identifier is required');\n  payload.commitmentId = request.commitmentId;\n}\nif (['confirm_commitment', 'withdraw_commitment'].includes(request.operation)) {\n  if (request.confirmed !== true) return reject(400, 'Explicit confirmation is required');\n  payload.confirmed = true;\n}\nif (request.operation === 'create_laundry_task') {\n  if (typeof request.description !== 'string' || !request.description.trim()) return reject(400, 'Task description is required');\n  const { minimumCoverage, capacity } = request;\n  if (!Number.isSafeInteger(minimumCoverage) || !Number.isSafeInteger(capacity)\n      || minimumCoverage < 1 || capacity < minimumCoverage || capacity > 2147483647) {\n    return reject(400, 'Capacity must be a whole number at least the positive minimum coverage');\n  }\n  payload.description = request.description.trim();\n  payload.minimumCoverage = minimumCoverage;\n  payload.capacity = capacity;\n}\n// Discard body-supplied identities, permissions and unrelated operation fields.\nreturn [{ json: { canQuery: true, authentikUid, payload } }];\n"
+      }
+    },
+    {
+      "id": "966adc0e-eed9-4093-9aa3-16a39d7450d2",
+      "name": "Call Transactional Task Coordination Service",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        448,
+        224
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT task_coordination.handle_request($1, $2::jsonb) AS result;",
+        "options": {
+          "queryReplacement": "={{ [$('Extract Authentik Identity and Request').first().json.authentikUid, JSON.stringify($('Extract Authentik Identity and Request').first().json.payload)] }}",
+          "queryBatching": "single",
+          "connectionTimeout": 10
+        },
+        "resource": "database"
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Uses the owner-approved existing Postgres account. Business rules and atomic state transitions remain in task_coordination.handle_request; connection errors become safe HTTP 503 responses."
+    },
+    {
+      "id": "e8f0f60b-bd8c-4177-92c3-d42f9a743f1b",
+      "name": "Format Business Service Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        224
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const row = $input.first().json || {};\nconst respond = (statusCode, body) => [{ json: { statusCode, body } }];\n// Never expose SQL, connection details or credential errors to the browser.\nif (row.error) return respond(503, { error: 'Task Coordination is temporarily unavailable. Please try again later.' });\nlet result = row.result;\nif (typeof result === 'string') {\n  try { result = JSON.parse(result); }\n  catch { return respond(502, { error: 'Task Coordination returned an invalid response' }); }\n}\nif (!result || !Number.isInteger(result.statusCode) || result.statusCode < 200\n    || result.statusCode > 599 || (result.statusCode >= 300 && result.statusCode < 400)\n    || !result.body || typeof result.body !== 'object' || Array.isArray(result.body)) {\n  return respond(502, { error: 'Task Coordination returned an invalid response' });\n}\nif (result.statusCode >= 500) return respond(503, { error: 'Task Coordination is temporarily unavailable. Please try again later.' });\nreturn respond(result.statusCode, result.body);\n"
+      }
+    },
+    {
+      "id": "e1868898-163a-4c1c-9819-41ebfbd49c24",
+      "name": "Respond with Business Service Outcome",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        896,
+        224
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "X-Content-Type-Options",
+                "value": "nosniff"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "d3d952b6-d8db-4e1a-a995-3c62bb5be8d7",
+      "name": "Request Ready for Business Service?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        160
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "request-valid",
+              "leftValue": "={{ $json.canQuery }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Laundry Demo Page Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build Mobile Laundry Experience",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Mobile Laundry Experience": {
+      "main": [
+        [
+          {
+            "node": "Respond with Laundry Experience",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Laundry Business Service Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract Authentik Identity and Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Transactional Task Coordination Service": {
+      "main": [
+        [
+          {
+            "node": "Format Business Service Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Business Service Response": {
+      "main": [
+        [
+          {
+            "node": "Respond with Business Service Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Authentik Identity and Request": {
+      "main": [
+        [
+          {
+            "node": "Request Ready for Business Service?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Ready for Business Service?": {
+      "main": [
+        [
+          {
+            "node": "Call Transactional Task Coordination Service",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond with Business Service Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": true
+  },
+  "nodeGroups": [
+    {
+      "id": "29ecff0a-0539-499b-a1d9-6c5304346b78",
+      "name": "Serve Laundry page",
+      "nodeNames": [
+        "Build Mobile Laundry Experience",
+        "Respond with Laundry Experience"
+      ],
+      "description": "Returns the development experience after identity validation"
+    },
+    {
+      "id": "8ac8784c-24de-4aec-a5f9-f0097cfe89a4",
+      "name": "Process Laundry request",
+      "nodeNames": [
+        "Extract Authentik Identity and Request",
+        "Request Ready for Business Service?",
+        "Call Transactional Task Coordination Service",
+        "Format Business Service Response",
+        "Respond with Business Service Outcome"
+      ],
+      "description": "Validates authenticated input and invokes atomic business operations"
+    }
+  ],
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#315d47">
+<title>Juliet's House — Laundry Coordination</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#203128;background:#f1f5f2;--green:#315d47;--line:#d7e1da}*{box-sizing:border-box}body{margin:0}header{background:var(--green);color:#fff;padding:1.2rem max(1rem,calc((100% - 900px)/2))}h1{margin:0;font-size:clamp(1.35rem,4vw,2rem)}header p{margin:.35rem 0 0}main{width:min(100% - 1.2rem,900px);margin:1rem auto 3rem}.notice{padding:.8rem 1rem;background:#fff2c7;border:1px solid #e5d28c;border-radius:.65rem;line-height:1.45}.panel{background:white;border:1px solid var(--line);border-radius:.75rem;padding:1rem;margin-top:.9rem;box-shadow:0 2px 8px #1530220c}h2{margin:0 0 .8rem;font-size:1.15rem}label{display:block;font-weight:650;margin:.65rem 0 .3rem}input,button{font:inherit}input{width:100%;min-height:2.7rem;padding:.5rem .7rem;border:1px solid #aebcb2;border-radius:.45rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:.7rem}button{border:0;border-radius:.45rem;padding:.6rem .85rem;min-height:2.55rem;font-weight:700;cursor:pointer}.primary{background:var(--green);color:white}.secondary{background:#e8efea;color:#203128}.danger{background:#fce6e6;color:#812424}.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.65rem}.card{border:1px solid var(--line);border-radius:.6rem;padding:.8rem;margin-top:.65rem}.card h3{margin:0 0 .35rem;font-size:1rem}.meta,.empty{color:#5f7067;font-size:.92rem;line-height:1.5}.status{display:none;padding:.7rem .8rem;margin-top:.7rem;border-radius:.5rem;white-space:pre-wrap}.status.show{display:block}.error{background:#ffeded;color:#812121}.success{background:#e4f5e9;color:#1f6032}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Juliet's House — Laundry Coordination</h1><p>Development experience · authenticated by the existing platform</p></header>
+<main>
+<div class="notice"><strong>Development only:</strong> this page requires the configured Authentik-protected route. Access is not production-ready. Task creation, eligibility, Commitments, and coordinator actions are authorized by the Business Service.</div>
+<section class="panel"><h2 id="welcome">Loading your platform access…</h2><p id="identity" class="meta"></p><div id="message" class="status" role="status" aria-live="polite"></div></section>
+<section class="panel" id="create-panel" hidden><h2>Create Laundry Task</h2><form id="create-form"><label for="description">Laundry work needed</label><input id="description" name="description" required placeholder="Wash and return accumulated laundry"><div class="grid"><div><label for="minimum">Minimum coverage</label><input id="minimum" name="minimumCoverage" type="number" min="1" step="1" required></div><div><label for="capacity">Task capacity</label><input id="capacity" name="capacity" type="number" min="1" step="1" required></div></div><div class="actions"><button class="primary" type="submit">Create Task</button></div></form></section>
+<section class="panel" id="available-panel" hidden><h2>Available Laundry Tasks</h2><div id="available"></div></section>
+<section class="panel" id="my-panel" hidden><h2>My Commitments</h2><div id="mine"></div></section>
+<section class="panel" id="coordinator-panel" hidden><h2>Coordinator view — Tasks and coverage</h2><div id="coordinator"></div></section>
+<div class="actions"><button type="button" id="refresh" class="secondary">Refresh Tasks</button></div>
+</main>
+<script id="laundry-config" type="application/json">__LAUNDRY_CONFIG__</script>
+<!-- LAUNDRY_CLIENT -->
+</body>
+</html>
