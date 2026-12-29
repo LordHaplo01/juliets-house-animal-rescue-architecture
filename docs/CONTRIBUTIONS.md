@@ -6,6 +6,10 @@ This repository follows an **architecture-first** development approach. Document
 
 The goal is not simply to add functionality, but to ensure the platform remains maintainable, extensible, portable, and understandable over time.
 
+This existing repository is the canonical source for approved platform architecture, implementation source, focused tests, and handoff documentation. It is mirrored publicly, so do not commit credentials, private identity data, local configuration, or unsanitized execution artifacts. Do not create or use a separate application repository without explicit owner approval.
+
+The existing Docker Compose repository is the only authorized deployment mechanism. A commit here does not deploy containers, change runtime routing, or update an n8n workflow. Keep repository changes, deployment, workflow updates, and n8n publication/activation distinct; use only their explicitly authorized processes.
+
 ---
 
 # Guiding Principles
@@ -21,7 +25,9 @@ Contributors should strive to:
 - Design for portability and minimize vendor lock-in where practical.
 - Prefer simple, atomic, and loosely coupled workflows.
 - Use AI to augment people rather than replace human judgment.
-- Require human review before externally modifying organizational data.
+- Require applicable human review and authorization before modifying external official records; preserve Observation review and publication requirements.
+- Require explicit confirmation for volunteer responsibility-changing self-service actions. Authorized Task Coordinator assignments, reassignments, and removals require accurate attribution and auditability, not additional volunteer confirmation.
+- Routine notification of an already authorized outcome requires no separate manual approval. Preserve identity, security, auditability, and historical integrity.
 - Document significant architectural decisions.
 
 ---
@@ -214,7 +220,7 @@ When appropriate, update:
 
 Documentation must remain consistent with both the accepted architecture and the implementation state.
 
-A planned or architecturally accepted capability must not be described as currently available unless it has been implemented and validated.
+A planned or architecturally accepted capability must not be described as currently available unless it has been implemented and validated. Describe partial proofs of concept as partial, and distinguish local/synthetic tests from live ingress, identity, and authorization validation.
 
 ---
 
@@ -253,7 +259,7 @@ The platform is designed around:
 - Loose coupling
 - High cohesion
 - API-first integrations
-- Human review before external data modification
+- Applicable human review and authorization before external official-record modification, distinct from routine notification delivery
 - Deployment portability
 - Documentation as an authoritative engineering artifact
 - Continuous architectural refinement

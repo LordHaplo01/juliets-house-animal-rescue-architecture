@@ -104,9 +104,9 @@ The following established Platform Service supports this capability:
 
 - Configuration Service
 
-The following Platform Service is architecturally accepted but not implemented:
+The following Platform Service is partially implemented:
 
-- Document Service
+- Document Service — An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
 
 ---
 

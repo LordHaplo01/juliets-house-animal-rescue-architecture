@@ -42,7 +42,7 @@ Technical administrator responsible for configuring, maintaining, monitoring, an
 
 ## Observation Report
 
-The primary business artifact captured by the Volunteer Platform.
+The primary business artifact of the Observation capability. Other Business Capabilities may define and own independent business artifacts.
 
 An Observation Report represents organizational working information collected during rescue activities. It may later inform the creation or modification of an official organizational record through a separate Intake process.
 
@@ -71,6 +71,8 @@ Animal Observations may later inform official animal records through a separate 
 
 Human verification appropriate to the business decision being made.
 
+Volunteer responsibility-changing self-service actions require explicit confirmation. Authorized Task Coordinators may assign, reassign, and remove volunteers without additional volunteer confirmation; coordinator actions remain accurately attributed and auditable. Routine notification of an already authorized outcome requires no separate manual approval. External official-record modification retains applicable human review and authorization.
+
 The reporter reviews and confirms a proposed Observation Report before it is published as organizational working information. A later human organizational review determines whether a published Observation Report should proceed toward Intake and an official organizational record.
 
 ---
@@ -95,6 +97,36 @@ External Systems interact with the Volunteer Platform but remain outside its bou
 
 ---
 
+## Authentication Integration
+
+The replaceable mechanism through which a user proves their identity to the platform. Authentication does not determine volunteer eligibility or coordinator permissions.
+
+---
+
+## Authentik
+
+The identity provider used by the current self-hosted proof-of-concept deployment. Its use is not a permanent Volunteer Platform dependency.
+
+---
+
+## Traefik
+
+The reverse proxy used by the current proof-of-concept deployment to route requests and invoke authentication middleware. It is not a permanent Volunteer Platform dependency.
+
+---
+
+## n8n
+
+The current workflow implementation engine. It may host workflow-backed experiences and coordinate calls to Business Services; it is not the identity authority or the source of business permissions. Volunteers do not need n8n accounts.
+
+---
+
+## Deployment Repository
+
+The existing Docker Compose repository, designated as the sole authorized deployment mechanism for the current environment. A source or architecture commit does not itself establish deployment or runtime activation.
+
+---
+
 ## AI Assistant
 
 A conversational interface responsible for interacting with users, interpreting intent, collecting information, and orchestrating business capabilities.
@@ -114,7 +146,25 @@ Examples include:
 - Publish Observation Report
 - Knowledge Search
 
-Business Services are independent of user interfaces.
+Business Services are independent of user interfaces and remain authoritative for business rules and state transitions.
+
+---
+
+## Business Authority
+
+Responsibility for governing the meaning, business rules, and state transitions of information. Physical storage location does not determine business authority.
+
+---
+
+## Platform-Owned Business Information
+
+Business information created and managed by the platform's own Business Capabilities for which the Volunteer Platform is authoritative. External Systems retain authority over records explicitly assigned to them, including official animal records in Pawlytics. See [ADR-006](adr/006-platform-owned-business-information.md).
+
+---
+
+## Supporting Technical State
+
+Information supporting business operations, such as SMS interaction context, pending confirmations, communication delivery state, audit evidence, and integration correlation identifiers. It may be platform-managed but remains distinct from authoritative business state.
 
 ---
 
@@ -139,7 +189,7 @@ Platform Services do not implement business rules.
 
 A Platform Service responsible for managing supporting documents associated with business artifacts.
 
-The Document Service is architecturally accepted but not implemented. It is the next implementation target.
+An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
 
 Responsibilities include:
 

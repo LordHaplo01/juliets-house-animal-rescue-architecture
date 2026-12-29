@@ -26,15 +26,17 @@ Modeling the platform around official animal intake records would tightly couple
 
 ## Decision
 
-The platform will adopt an Observation-First Business Model.
+The platform adopts an Observation-First Business Model for the Observation capability and its relationship to future Intake processing.
 
-The primary business artifact within the platform is the **Observation Report**.
+The primary business artifact of the Observation capability is the **Observation Report**. Other Business Capabilities may define and own independent business artifacts.
 
 An Observation Report represents organizational working information captured during rescue activities.
 
 Each Observation Report may contain one or more Animal Observations.
 
 Reporter-confirmed Observation Reports are published as organizational working information.
+
+Capture Field Observation, Review Observation Report, and Publish Observation Report comprise the implemented Observation interaction. Reporter confirmation is required before publication. Publication creates neither an Intake nor an official Pawlytics animal record.
 
 Official animal records are created or updated only through a later Intake process after human organizational review and approval.
 
@@ -64,10 +66,18 @@ This business model separates field information capture from administrative reco
 
 ## Notes
 
-This architectural decision establishes the Observation Report as the primary business artifact throughout the platform.
+This architectural decision establishes the Observation Report as the primary business artifact within the Observation capability.
 
-Future Business Services, workflows, integrations, and user experiences should operate on published Observation Reports as organizational working information rather than assuming immediate creation or modification of official organizational records.
+Future Business Services, workflows, integrations, and user experiences consuming published Observation Reports should treat them as organizational working information rather than assuming immediate creation or modification of official organizational records.
 
 External systems, including Pawlytics, remain the authoritative owners of official animal records.
 
 Published Observation Reports remain organizational working information until a later human organizational review determines whether they should proceed toward Intake.
+
+---
+
+## Scope Clarification — 2026-10-08
+
+The approved Volunteer Task Coordination reconciliation clarified the earlier references to the Observation Report as primary "throughout the platform" and to future services operating on published Observation Reports. Those statements apply to Observation information and its relationship to Intake, not to every Business Capability. Independent operational artifacts such as Tasks and Volunteer Commitments do not originate from the Observation workflow.
+
+This clarification preserves the original accepted Observation-first decision; it does not supersede this ADR or define the future Observation-to-Intake design. [ADR-006](006-platform-owned-business-information.md) separately establishes platform-owned business information and supporting technical state.

@@ -21,7 +21,7 @@ The implemented Document Service supports documents associated with Observation 
 
 Managing documents independently within each Business Service would duplicate validation logic, storage logic, and future enhancements.
 
-The platform uses a reusable architectural approach that separates document management from business-specific workflows. This need has been realized through the Document Service.
+The platform uses a reusable architectural approach that separates document management from business-specific workflows. This need has been realized through the Document Service. Use by other capabilities is not yet implemented.
 
 ---
 

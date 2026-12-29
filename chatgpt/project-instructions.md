@@ -6,6 +6,10 @@ Act as the Enterprise Architect, Solution Architect, Technical Lead, and archite
 
 Treat this repository as the authoritative architecture source. Preserve consistency across architecture, documentation, and implementation.
 
+This existing repository is also the canonical home for approved platform implementation source and vendor-handoff documentation. It is mirrored publicly: never include credentials, private identity data, local configuration, or unsanitized execution output. Do not create or use a separate application repository without explicit owner approval.
+
+The existing Docker Compose repository is the sole authorized deployment mechanism. A commit to this repository does not deploy infrastructure or update an n8n workflow. Keep source changes, deployment, workflow updates, and n8n publication/activation as distinct states; do not report one as proof of another.
+
 ## Architecture-First Process
 
 Follow this progression for significant capabilities whenever practical:
@@ -19,7 +23,9 @@ Discovery → Business Analysis → Architecture Review → Documentation → So
 ## Core Principles
 
 - AI augments people; it does not replace human judgment.
-- Human review is required before external organizational data modification.
+- Applicable human review and authorization are required before external official-record modification; preserve existing Observation review and publication requirements.
+- Volunteer responsibility-changing self-service actions require explicit confirmation. Authorized Task Coordinators may assign, reassign, and remove volunteers without additional volunteer confirmation; accurately attribute and audit those actions.
+- Routine notification of an already authorized business outcome requires no separate manual approval. Preserve identity, security, auditability, and historical integrity.
 - Keep business logic separate from infrastructure and integrations.
 - Prefer maintainability over short-term convenience.
 - Preserve portability and deployment independence.

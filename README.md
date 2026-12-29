@@ -1,14 +1,14 @@
 # Juliet's House Animal Rescue Volunteer Platform
-*Architecture & Design Repository*
+*Canonical Architecture and Implementation Repository*
 
 ![Status](https://img.shields.io/badge/status-active-blue)
 ![Platform](https://img.shields.io/badge/platform-MVP-yellow)
 ![Architecture](https://img.shields.io/badge/C4-Architecture-green)
 ![Documentation](https://img.shields.io/badge/docs-living-orange)
 
-This repository contains the architecture, design decisions, business workflows, diagrams, and supporting documentation for the **Juliet's House Volunteer Platform**.
+This repository is the canonical source for the **Juliet's House Volunteer Platform**: its architecture, accepted business rules, implementation source, tests, and vendor-handoff documentation.
 
-The repository follows an architecture-first approach, where documentation evolves alongside implementation and serves as the authoritative reference for future platform development.
+The repository follows an architecture-first approach. Documentation and implementation evolve together and provide the authoritative reference for future platform development and vendor handoff.
 
 ---
 
@@ -24,9 +24,17 @@ This repository exists to:
 - Describe business capabilities and workflows
 - Model system interactions using C4 and supporting diagrams
 - Guide future implementation
+- Preserve the platform's implementation source and focused tests
+- Explain how the platform is configured, operated, troubleshot, and extended
 - Preserve architectural consistency as the platform evolves
 
 The platform augments existing organizational processes while integrating with Juliet's House Animal Rescue's existing systems of record.
+
+## Repository and Deployment Authority
+
+This is the existing architecture repository and the canonical home for approved platform documentation and source code. The repository is mirrored publicly; committed files must not contain credentials, private identity data, or local configuration. A workspace folder is not, by itself, a Git repository or an approved repository boundary.
+
+The existing Docker Compose repository is the **only authorized deployment mechanism**. Changes here do not deploy containers, update Traefik at runtime, or update an n8n workflow. Workflow source updates and workflow publication/activation are separate operations and must use an explicitly authorized process. Do not infer deployment or runtime state from a repository push.
 
 ---
 
@@ -109,6 +117,9 @@ backlog/
 chatgpt/
     AI project configuration and supporting context
 
+implementation/
+    Approved platform source, focused tests, and implementation handoff documentation
+
 ```
 
 ---
@@ -121,7 +132,8 @@ The platform is guided by several core architectural principles.
 - Human approval is required before official organizational records are created or modified.
 - Business capabilities are reusable and loosely coupled.
 - Business logic is independent of user experiences and integrations.
-- External systems remain the authoritative owners of persistent organizational data.
+- The Volunteer Platform may be the authoritative owner of business information created and managed by its own Business Capabilities. External Systems remain authoritative for records explicitly assigned to those systems. Physical storage location does not determine business authority.
+- Human authorization governs business actions; routine notification of an already authorized outcome requires no separate manual approval. Existing Observation review and publication requirements remain unchanged.
 - Documentation evolves alongside implementation.
 - Architecture prioritizes maintainability over short-term convenience.
 - The platform remains portable and deployment-agnostic.
@@ -207,9 +219,10 @@ Implemented:
 
 - Knowledge Search
 
-Architecturally accepted and next implementation target:
+Partially implemented:
 
-- Document Service
+- Document Service — An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
+- Volunteer Task Coordination — independent operational business information governed by [ADR-006](docs/adr/006-platform-owned-business-information.md). A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
 
 Not implemented:
 
@@ -241,12 +254,13 @@ Architectural decisions, business capabilities, workflows, and integrations will
 
 ## Repository Goal
 
-The long-term goal of this repository is to provide a comprehensive architectural knowledge base describing:
+The goal of this repository is to provide a comprehensive, practical handoff describing:
 
 - Why the platform exists.
 - How it is organized.
 - What capabilities it provides.
 - Why architectural decisions were made.
-- How future contributors should extend the platform.
+- What has actually been implemented and validated.
+- How contributors can configure, operate, troubleshoot, recover, and extend it.
 
-The repository should remain understandable without requiring access to implementation source code.
+Architecture and implementation are kept together here. Validation records are maintained privately. Deployment remains separate and is governed by the Docker Compose repository and its authorized deployment process.

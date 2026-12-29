@@ -12,11 +12,19 @@ This document provides a concise snapshot of the current implementation and acce
 
 - Knowledge Search
 
-## Architecturally Accepted / Next Implementation Target
+## Partially Implemented Platform Service
 
 - Document Service
 
-Document Service is a reusable Platform Service. It is architecturally accepted, not implemented, and the next implementation target.
+Document Service is a reusable Platform Service. An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
+
+## Partially Implemented Proof of Concept
+
+- Laundry is the first implemented use case within the reusable Volunteer Task Coordination capability. Sanitized workflow, frontend, Business Service SQL, and focused local tests are in [`implementation/`](../implementation/README.md). The source implements Laundry only and does not complete the accepted reusable capability.
+- Focused local tests cover workflow structure and client behavior. They do not exercise a deployed system.
+- Laundry is a proof of concept and is not approved for production use. Validation records are maintained privately.
+- The current PoC consumes the Authentik `X-authentik-uid` header and stores role/eligibility permissions in the Business Service database. Traefik and Authentik are current deployment choices, not permanent platform dependencies; volunteers do not need n8n accounts. Business authorization remains in the Business Service.
+- Reusable task types beyond Laundry, coordinator assignment/reassignment, Notification and Audit Services, and SMS/email delivery are not implemented. The full capability's solution design remains incomplete.
 
 ## Not Implemented
 
@@ -25,6 +33,8 @@ Document Service is a reusable Platform Service. It is architecturally accepted,
 - Pawlytics integration
 
 ## Observation Semantics
+
+[ADR-004](../docs/adr/004-observation-first-business-model.md) governs the Observation capability and its relationship to future Intake. Observation Report is its primary artifact, not a universal platform artifact.
 
 The implemented Observation interaction is:
 
@@ -43,6 +53,16 @@ Review Observation Report represents the reporter reviewing and confirming the i
 Publish Observation Report publishes the confirmed Observation Report as organizational working information. Publication does not create an Intake or an official animal record in Pawlytics.
 
 A separate future organizational review process will determine whether a published Observation Report becomes an Intake. That Observation-to-Intake bridge is not implemented.
+
+## Accepted Ownership and Authorization
+
+[ADR-006](../docs/adr/006-platform-owned-business-information.md) permits the platform to own business information created and managed by its own Business Capabilities. External Systems retain authority over records explicitly assigned to them. Physical storage location does not determine business authority.
+
+Task Coordination may own Tasks, schedules, Commitments, Task Discussions, and Task-specific policies. Supporting technical state, including pending confirmations, SMS context, delivery state, audit evidence, and correlation identifiers, is distinct and may also be platform-managed. No platform-wide volunteer identity directory ownership is implied.
+
+Business Services govern business rules and state transitions. SMS, mobile web, and coordinator interfaces are separate User Experiences; deterministic SMS does not require AI. Notification and Audit remain planned Platform Services, and provider-specific communication belongs in Integration Services. The six-layer architecture and optional supporting-service dependencies remain unchanged.
+
+Volunteer responsibility-changing self-service actions require explicit confirmation. Authorized Task Coordinators may assign, reassign, and remove volunteers without additional volunteer confirmation, with accurate attribution and auditability. Routine notification of an authorized outcome requires no separate manual approval. External official-record review and authorization and existing Observation publication controls remain required. Identity, security, auditability, and historical integrity remain protected.
 
 ## Current Persistence
 

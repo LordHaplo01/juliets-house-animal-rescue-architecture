@@ -22,7 +22,7 @@ The Juliet's House Volunteer Platform follows a layered architecture that separa
 
 Each architectural layer has clearly defined responsibilities and communicates through well-defined interfaces. This separation enables business capabilities to remain reusable, maintainable, and independent of any single user interface or third-party platform.
 
-The platform is designed around the principle that rescue work occurs before administrative work. Information should be captured wherever rescue activities occur, confirmed by the reporter, and published as organizational working information through reusable Business Services. A later human organizational review determines whether that information should become an official organizational record.
+The Observation capability reflects the principle that rescue work occurs before administrative work. Observation information is captured wherever rescue activities occur, confirmed by the reporter, and published as organizational working information through reusable Business Services. A later human organizational review determines whether it should proceed toward Intake. Other Business Capabilities may define and own independent business artifacts and lifecycles.
 
 ---
 
@@ -36,16 +36,16 @@ The platform follows several core architectural principles:
 - Reusable technical capabilities are implemented as Platform Services.
 - Business logic is independent of user interfaces.
 - Integrations are isolated behind reusable services.
-- External systems remain the authoritative owners of persistent organizational data.
+- The Volunteer Platform may be the authoritative owner of business information created and managed by its own Business Capabilities. External Systems remain authoritative for records explicitly assigned to those systems. Physical storage location does not determine business authority.
 - Documentation evolves alongside implementation.
 - The platform remains portable and deployment-agnostic whenever practical.
 - Prefer simplicity over unnecessary complexity.
 
 ---
 
-# Primary Business Artifact
+# Observation Business Artifact
 
-The platform's primary business artifact is the **Observation Report**.
+The primary business artifact of the Observation capability is the **Observation Report**, as clarified in [ADR-004](adr/004-observation-first-business-model.md).
 
 An Observation Report represents organizational working information captured during rescue activities. It may later inform an official organizational record through a separate Intake process.
 
@@ -65,9 +65,9 @@ This separation allows field observations to be captured naturally while adminis
 
 ---
 
-# Information Lifecycle
+# Observation Information Lifecycle
 
-Information moves through the platform using a consistent lifecycle.
+Observation information follows this lifecycle. It is not a universal lifecycle for all platform business information. Capture Field Observation, Review Observation Report, and Publish Observation Report comprise the implemented Observation interaction.
 
 ```text
 Capture
@@ -105,6 +105,24 @@ Observation publication does not create an Intake or an official animal record. 
 
 ---
 
+# Business Information Ownership and Authorization
+
+[ADR-006](adr/006-platform-owned-business-information.md) establishes platform authority over business information created and managed by its own Business Capabilities, independently of physical persistence. Business Services govern business rules and state transitions; Platform Services provide reusable support.
+
+For Volunteer Task Coordination, business information may include Task Types, Task Schedules, Tasks, Volunteer Commitments, Recurring Volunteer Commitments, Task Discussions, and Task-specific eligibility and coverage policies. This does not establish ownership of a platform-wide volunteer identity directory. Task Discussion remains associated with this capability and does not establish general-purpose messaging.
+
+Supporting technical state may also be platform-managed, including SMS interaction context, pending confirmations, communication delivery state, audit evidence, and integration correlation identifiers. It is distinct from business state: pending confirmation does not reserve capacity, and failed notification delivery does not roll back a successful business transaction.
+
+Volunteer responsibility-changing self-service actions require explicit confirmation. Authorized Task Coordinators may assign, reassign, and remove volunteers without additional volunteer confirmation. Coordinator actions must be accurately attributed and auditable; coordinator authority does not override identity, security, auditability, or historical integrity.
+
+Routine notification of an already authorized business outcome does not require separate manual approval. External official-record modification continues to require applicable human review and authorization. Existing Observation review and publication requirements remain unchanged.
+
+Authentication and business authorization are separate responsibilities. An authentication integration authenticates a person; the platform resolves that identity, and Business Services enforce volunteer eligibility and coordinator permissions. The current Laundry proof of concept expects a proxy-supplied Authentik identity header and delegates role and eligibility decisions to the Business Service. Ingress must replace caller-supplied identity headers with trusted values before requests reach the workflow. Traefik and Authentik are current PoC deployment choices, not permanent platform dependencies; the authentication integration must remain replaceable, and no future identity product or migration has been selected. n8n is a workflow implementation component, not the identity authority, and volunteers do not require n8n accounts. Privileged n8n editor access remains separate from volunteer access.
+
+The Laundry implementation assembles a mobile-friendly page in an n8n workflow, sends same-origin API requests through the shared Volunteer Platform entry point, and delegates transactional state and authorization to PostgreSQL Business Service logic. Laundry is a proof of concept and is not approved for production use. Validation records are maintained privately. The Docker Compose repository is the only authorized deployment mechanism; commits to this architecture repository do not deploy routing, containers, or workflow changes.
+
+---
+
 # Layered Architecture
 
 ## Layer 1 — Experience Layer
@@ -127,6 +145,8 @@ Provides user-facing experiences that interact with the platform.
 - Future Mobile Applications
 - Future Messaging Integrations
 
+Accepted Volunteer Task Coordination experiences include SMS, mobile-first web, and coordinator interfaces. They present and act on the same authoritative business state through Business Services; they do not own business rules.
+
 ---
 
 ## Layer 2 — AI Orchestration Layer
@@ -134,6 +154,8 @@ Provides user-facing experiences that interact with the platform.
 Responsible for understanding user intent and orchestrating platform capabilities.
 
 This layer is used by AI-enabled experiences and is not required for User Experiences that do not use AI.
+
+Volunteer Task Coordination does not require AI. Deterministic inbound SMS interactions may invoke Business Services without AI Orchestration.
 
 ### Responsibilities
 
@@ -172,6 +194,10 @@ Business Services are independent of the user interface and may be consumed by c
 
 - Update Animal
 
+### Architecturally Accepted / Partially Implemented
+
+- Volunteer Task Coordination — a reusable Business Capability realized through Business Services. A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
+
 ### Future Business Capabilities
 
 - Create Official Intake
@@ -201,15 +227,14 @@ Platform Services encapsulate technical functionality that is not specific to a 
 
 - Configuration Service
 - ID Generation Service
-
-### Architecturally Accepted / Not Implemented
-
-- Document Service
+- Document Service — An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
 
 ### Planned Platform Services
 
 - Notification Service
 - Audit Service
+
+Notification Service supports reusable communication orchestration; Audit Service supports auditable actions. Task Coordination Business Services retain Task-specific eligibility, coverage, and authorization rules. These supporting services are used as required, not as mandatory routing dependencies.
 
 ### Responsibilities
 
@@ -237,11 +262,13 @@ Provides reusable interfaces to external systems.
 
 Business Services communicate with external systems only through this layer.
 
+Provider-specific SMS and email communication for Task Coordination belongs in Integration Services.
+
 ---
 
 ## Layer 6 — External Systems Layer
 
-External systems own persistent organizational data.
+External Systems remain authoritative for records explicitly assigned to them. Pawlytics remains authoritative for official animal records. Platform-owned business information does not change that authority, and physical storage location does not determine business authority.
 
 External Systems are represented as the sixth architectural layer but remain outside the Volunteer Platform boundary.
 

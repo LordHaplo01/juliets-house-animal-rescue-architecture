@@ -55,7 +55,7 @@ This diagram represents major runtime interactions across architectural responsi
 
 Business Services remain independent of the User Experience.
 
-Document Service is architecturally accepted but not shown as a runtime interaction because it is not yet implemented.
+This diagram does not show Document Service. An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
 
 External-system communication occurs through Integration Services.
 

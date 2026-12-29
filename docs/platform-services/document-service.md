@@ -58,7 +58,7 @@ The current consumer is:
 
 - Capture Field Observation
 
-Expected future consumers include:
+Use by other capabilities is not yet implemented. Expected future consumers include:
 
 - Official Animal Intake
 - Foster Management

@@ -35,7 +35,7 @@ Establish the core platform capabilities required to support mobile rescue opera
 
 ### Platform Services
 
-- Document Service — architecturally accepted and next implementation target
+- Document Service — An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
 
 ### Integration Services
 
@@ -59,6 +59,8 @@ Expand support for day-to-day rescue operations beyond field observations.
 - Adoption Assistance
 - Volunteer Coordination
 - Organizational Notifications
+
+Within Volunteer Coordination, the reusable Volunteer Task Coordination capability is architecturally accepted but not complete. A Laundry-specific proof of concept has implementation source and local tests in the canonical repository; it does not implement the broader capability. Its architecture reconciliation is recorded in [ADR-004](adr/004-observation-first-business-model.md) and [ADR-006](adr/006-platform-owned-business-information.md). The [capability specification](capabilities/volunteer-task-coordination.md) includes approved closure and cancellation rules and references supporting draft diagrams for review. Full solution design remains incomplete. This status does not change delivery priority.
 
 Organizational notification behavior may require a Business Service supported by a reusable Notification Service. Detailed requirements remain to be defined.
 

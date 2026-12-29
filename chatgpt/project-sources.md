@@ -39,6 +39,12 @@ README.md already contains the sole authoritative System Context diagram. Do not
 
 Rendered copies are not required unless a future visual need specifically requires them.
 
+## Implementation and Handoff
+
+Upload `implementation/README.md` and the relevant source under `implementation/workflows/` and `implementation/database/` when they change. These are the canonical sanitized application sources, not a deployment mechanism. Validation records are maintained privately and must not be uploaded.
+
+Do not upload private configuration, credentials, browser state, raw execution results, or local test artifacts.
+
 ## Future
 
 As the repository evolves, additional documentation may become useful, including:

@@ -55,11 +55,23 @@ These assumptions represent the team's current understanding of the organization
 ## Platform
 
 - AI should assist people rather than replace human judgment.
-- Human approval will remain required before organizational information is published to external systems.
+- External official-record modification continues to require applicable human review and authorization. Observation reporter confirmation before publication remains required; routine notification of an already authorized business outcome requires no separate manual approval.
 - Business capabilities should remain independent of specific third-party vendors whenever practical.
 - Components should remain portable between self-hosted and cloud environments.
 - Business workflows should be reusable across multiple user experiences.
 - Additional user experiences (such as web portals, mobile applications, or messaging platforms) may consume the same business capabilities in the future.
+
+---
+
+## Accepted Architectural Boundaries
+
+These boundaries are approved decisions, not assumptions awaiting validation:
+
+- [ADR-004](adr/004-observation-first-business-model.md) governs Observation information and its relationship to future Intake processing; other capabilities may own independent artifacts.
+- [ADR-006](adr/006-platform-owned-business-information.md) permits platform-owned business information and supporting technical state. External Systems retain authority over explicitly assigned records; physical storage location does not determine business authority.
+- Volunteer responsibility-changing self-service actions require explicit confirmation. Authorized Task Coordinators may assign, reassign, and remove volunteers without additional volunteer confirmation, with accurate attribution and auditability. Identity, security, auditability, and historical integrity remain protected.
+- Task Coordination does not require Pawlytics or establish ownership of a platform-wide volunteer identity directory. Its persistence technologies remain undecided.
+- Authentication and business authorization are separate: the platform resolves authenticated identities, while Business Services enforce volunteer and coordinator permissions. Traefik and Authentik are replaceable choices for the current Laundry proof of concept, not permanent platform dependencies; volunteers do not require n8n accounts.
 
 ---
 
