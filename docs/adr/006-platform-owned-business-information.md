@@ -36,6 +36,8 @@ For Volunteer Task Coordination, platform-owned business information may include
 
 These artifacts are independent of Observation Reports. Task Discussion remains associated with Task Coordination and does not establish a general-purpose messaging capability. Use of volunteer identity and eligibility does not establish ownership of a platform-wide volunteer identity directory.
 
+> **Note:** [ADR-008 — Platform-Wide People and Roles](008-platform-people-and-roles.md) later established one platform-wide list of people. This decision is otherwise unchanged.
+
 ### Supporting Technical State
 
 The platform may also manage SMS interaction context, pending confirmations, communication delivery state, audit evidence, and integration correlation identifiers. These support business operations but are distinct from authoritative business state.

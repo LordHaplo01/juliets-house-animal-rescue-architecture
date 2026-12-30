@@ -38,6 +38,30 @@ Technical administrator responsible for configuring, maintaining, monitoring, an
 
 ---
 
+## Foster
+
+A person who cares for an animal temporarily and maintains its Foster Care record.
+
+---
+
+## Health Director
+
+The role that reviews and responds to Health Requests and may update any animal's Foster Care record.
+
+---
+
+## Administrator
+
+The role that manages people, access, and settings within Foster Care. It is a business role and does not imply the technical responsibilities of a Platform Administrator.
+
+---
+
+## Role
+
+A responsibility held by a person in the platform-wide list of people. A person can hold one or more roles, and each capability defines what a role may do. See [ADR-008](adr/008-platform-people-and-roles.md).
+
+---
+
 # Business Concepts
 
 ## Observation Report
@@ -82,6 +106,70 @@ The reporter reviews and confirms a proposed Observation Report before it is pub
 The process of making a reporter-confirmed Observation Report available as organizational working information for downstream organizational review.
 
 Publishing an Observation Report does not create an Intake or an official animal record.
+
+---
+
+## Foster Care
+
+The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted but not implemented.
+
+---
+
+## Animal Page
+
+The page in the Foster Care web experience that shows one animal's photos, status, timeline, and health information.
+
+---
+
+## Animal Identifier
+
+The identifier the platform gives each animal. A Pawlytics identifier is optional and separate. See [ADR-007](adr/007-platform-animal-identity.md).
+
+---
+
+## Update
+
+Anything a foster chooses to record about an animal at a point in time, such as a photo, note, or weight. This is different from Update Animal, which concerns official records.
+
+---
+
+## Care Status
+
+Whether an animal is in care or how it left care: adopted, transferred to another foster, returned to the rescue, or died. Earlier statuses are kept.
+
+---
+
+## Channel
+
+A shared area for raising Requests about one subject, such as Health or Laundry. It has an owner, a configured message, default recipients, and its own tracking rules. See [ADR-010](adr/010-shared-channels-and-requests.md).
+
+A communication channel, such as SMS or email, is a way to deliver messages and is not a Channel in this sense.
+
+---
+
+## Request
+
+A question or concern raised in a Channel. It has a subject, status, participants, conversation, photos, and history.
+
+A Request is not a Task and does not replace a phone call for urgent concerns.
+
+---
+
+## Health Request
+
+A Request about an animal's health. It belongs to that animal and stays in its history.
+
+---
+
+## Participant
+
+A person or role added to a Request. Being a participant does not assign responsibility.
+
+---
+
+## Organization Settings
+
+The rules, choices, contacts, checklists, messages, units, and branding that can differ between organizations. Each organization has its own deployment and data. See [ADR-009](adr/009-separate-deployment-per-organization.md).
 
 ---
 

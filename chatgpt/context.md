@@ -26,6 +26,11 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 - The current PoC consumes the Authentik `X-authentik-uid` header and stores role/eligibility permissions in the Business Service database. Traefik and Authentik are current deployment choices, not permanent platform dependencies; volunteers do not need n8n accounts. Business authorization remains in the Business Service.
 - Reusable task types beyond Laundry, coordinator assignment/reassignment, Notification and Audit Services, and SMS/email delivery are not implemented. The full capability's solution design remains incomplete.
 
+## Architecturally Accepted / Not Implemented
+
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. Solution Design has not started; experience design with mockups comes first.
+- Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), and [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md).
+
 ## Not Implemented
 
 - Update Animal
@@ -58,7 +63,7 @@ A separate future organizational review process will determine whether a publish
 
 [ADR-006](../docs/adr/006-platform-owned-business-information.md) permits the platform to own business information created and managed by its own Business Capabilities. External Systems retain authority over records explicitly assigned to them. Physical storage location does not determine business authority.
 
-Task Coordination may own Tasks, schedules, Commitments, Task Discussions, and Task-specific policies. Supporting technical state, including pending confirmations, SMS context, delivery state, audit evidence, and correlation identifiers, is distinct and may also be platform-managed. No platform-wide volunteer identity directory ownership is implied.
+Task Coordination may own Tasks, schedules, Commitments, Task Discussions, and Task-specific policies. Supporting technical state, including pending confirmations, SMS context, delivery state, audit evidence, and correlation identifiers, is distinct and may also be platform-managed. Task Coordination does not own a platform-wide volunteer identity directory. [ADR-008](../docs/adr/008-platform-people-and-roles.md) separately accepts one platform-wide list of people and roles, which is not implemented; Laundry keeps its own list until a later move.
 
 Business Services govern business rules and state transitions. SMS, mobile web, and coordinator interfaces are separate User Experiences; deterministic SMS does not require AI. Notification and Audit remain planned Platform Services, and provider-specific communication belongs in Integration Services. The six-layer architecture and optional supporting-service dependencies remain unchanged.
 

@@ -71,6 +71,11 @@ These boundaries are approved decisions, not assumptions awaiting validation:
 - [ADR-006](adr/006-platform-owned-business-information.md) permits platform-owned business information and supporting technical state. External Systems retain authority over explicitly assigned records; physical storage location does not determine business authority.
 - Volunteer responsibility-changing self-service actions require explicit confirmation. Authorized Task Coordinators may assign, reassign, and remove volunteers without additional volunteer confirmation, with accurate attribution and auditability. Identity, security, auditability, and historical integrity remain protected.
 - Task Coordination does not require Pawlytics or establish ownership of a platform-wide volunteer identity directory. Its persistence technologies remain undecided.
+- [ADR-007](adr/007-platform-animal-identity.md) gives each animal a platform identifier. A Pawlytics identifier is optional.
+- [ADR-008](adr/008-platform-people-and-roles.md) establishes one platform-wide list of people and roles. Each capability defines what those roles may do.
+- [ADR-009](adr/009-separate-deployment-per-organization.md) gives each organization its own deployment, data, and settings.
+- [ADR-010](adr/010-shared-channels-and-requests.md) makes Channels and Requests shared across the platform. Task coverage and commitment rules stay with Task Coordination.
+- [ADR-011](adr/011-platform-record-and-replaceable-delivery.md) keeps the record in the platform. Email and messaging apps are replaceable ways to deliver it.
 - Authentication and business authorization are separate: the platform resolves authenticated identities, while Business Services enforce volunteer and coordinator permissions. Traefik and Authentik are replaceable choices for the current Laundry proof of concept, not permanent platform dependencies; volunteers do not require n8n accounts.
 
 ---
@@ -91,6 +96,8 @@ The following assumptions should be validated during future stakeholder discussi
 - Downstream organizational review and Intake approval responsibilities.
 - Long-term process for reviewing published Observation Reports and converting approved information into official animal records.
 - Photo retention and storage requirements.
+- What adopter information fosters may keep.
+- Foster care rules that affect reminders and guidance, including weigh-in frequency.
 - Observation editing requirements after initial submission.
 - Additional metadata required during field observations.
 - Future mobile device capabilities and operating environment.

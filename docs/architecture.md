@@ -109,7 +109,7 @@ Observation publication does not create an Intake or an official animal record. 
 
 [ADR-006](adr/006-platform-owned-business-information.md) establishes platform authority over business information created and managed by its own Business Capabilities, independently of physical persistence. Business Services govern business rules and state transitions; Platform Services provide reusable support.
 
-For Volunteer Task Coordination, business information may include Task Types, Task Schedules, Tasks, Volunteer Commitments, Recurring Volunteer Commitments, Task Discussions, and Task-specific eligibility and coverage policies. This does not establish ownership of a platform-wide volunteer identity directory. Task Discussion remains associated with this capability and does not establish general-purpose messaging.
+For Volunteer Task Coordination, business information may include Task Types, Task Schedules, Tasks, Volunteer Commitments, Recurring Volunteer Commitments, Task Discussions, and Task-specific eligibility and coverage policies. Task Coordination does not own a platform-wide volunteer identity directory; [ADR-008](adr/008-platform-people-and-roles.md) separately establishes one platform-wide list of people and roles. Task Discussion remains associated with this capability and does not establish general-purpose messaging.
 
 Supporting technical state may also be platform-managed, including SMS interaction context, pending confirmations, communication delivery state, audit evidence, and integration correlation identifiers. It is distinct from business state: pending confirmation does not reserve capacity, and failed notification delivery does not roll back a successful business transaction.
 
@@ -120,6 +120,18 @@ Routine notification of an already authorized business outcome does not require 
 Authentication and business authorization are separate responsibilities. An authentication integration authenticates a person; the platform resolves that identity, and Business Services enforce volunteer eligibility and coordinator permissions. The current Laundry proof of concept expects a proxy-supplied Authentik identity header and delegates role and eligibility decisions to the Business Service. Ingress must replace caller-supplied identity headers with trusted values before requests reach the workflow. Traefik and Authentik are current PoC deployment choices, not permanent platform dependencies; the authentication integration must remain replaceable, and no future identity product or migration has been selected. n8n is a workflow implementation component, not the identity authority, and volunteers do not require n8n accounts. Privileged n8n editor access remains separate from volunteer access.
 
 The Laundry implementation assembles a mobile-friendly page in an n8n workflow, sends same-origin API requests through the shared Volunteer Platform entry point, and delegates transactional state and authorization to PostgreSQL Business Service logic. Laundry is a proof of concept and is not approved for production use. Validation records are maintained privately. The Docker Compose repository is the only authorized deployment mechanism; commits to this architecture repository do not deploy routing, containers, or workflow changes.
+
+---
+
+# Shared Concepts and Organization Boundaries
+
+The following decisions are accepted but not implemented:
+
+- **Animal identity:** the platform gives each animal its own identifier. A Pawlytics identifier is optional, and Pawlytics remains authoritative for official animal records. See [ADR-007](adr/007-platform-animal-identity.md).
+- **People and roles:** there is one platform-wide list of people, who can hold one or more roles. Each capability defines what those roles may do. Authentication remains separate and replaceable. Laundry's separate list moves to the platform-wide list at a later date. See [ADR-008](adr/008-platform-people-and-roles.md).
+- **Organizations:** each organization has its own deployment and data. Its rules, choices, contacts, checklists, messages, units, and branding are settings. See [ADR-009](adr/009-separate-deployment-per-organization.md).
+- **Channels and Requests:** any capability can use a shared way to raise a Request, involve people, and keep the conversation. A Request is not a Task and never replaces a phone call for urgent concerns. See [ADR-010](adr/010-shared-channels-and-requests.md).
+- **Record and delivery:** the platform holds the record. Email and messaging apps deliver it and can be replaced. See [ADR-011](adr/011-platform-record-and-replaceable-delivery.md).
 
 ---
 
@@ -146,6 +158,8 @@ Provides user-facing experiences that interact with the platform.
 - Future Messaging Integrations
 
 Accepted Volunteer Task Coordination experiences include SMS, mobile-first web, and coordinator interfaces. They present and act on the same authoritative business state through Business Services; they do not own business rules.
+
+Accepted Foster Care experiences are a mobile-friendly web experience, email, and a messaging bot. The web experience is the main one.
 
 ---
 
@@ -198,10 +212,15 @@ Business Services are independent of the user interface and may be consumed by c
 
 - Volunteer Task Coordination — a reusable Business Capability realized through Business Services. A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
 
+### Architecturally Accepted / Not Implemented
+
+- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. Solution Design has not started.
+- Channels and Requests — shared by other Business Capabilities.
+
 ### Future Business Capabilities
 
 - Create Official Intake
-- Foster Management
+- Foster Management beyond Foster Care
 - Adoption Assistance
 - Volunteer Management
 - Reporting
@@ -262,7 +281,7 @@ Provides reusable interfaces to external systems.
 
 Business Services communicate with external systems only through this layer.
 
-Provider-specific SMS and email communication for Task Coordination belongs in Integration Services.
+Provider-specific SMS and email communication for Task Coordination belongs in Integration Services. The same applies to email and messaging for Requests and Foster Care, including incoming replies.
 
 ---
 

@@ -313,6 +313,8 @@ Solution Design will determine database schemas, persistence products, service a
 
 Future AI experiences may interpret intent and propose actions while deterministic Business Services retain authority and responsibility-changing proposals require explicit human confirmation. AI is not an initial dependency or an implementation commitment.
 
+Laundry may use shared Channels and Requests later, as described in [ADR-010](../adr/010-shared-channels-and-requests.md). This would not change the Task, coverage, or commitment rules in this specification.
+
 ---
 
 # Related ADRs

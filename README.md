@@ -224,6 +224,10 @@ Partially implemented:
 - Document Service — An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
 - Volunteer Task Coordination — independent operational business information governed by [ADR-006](docs/adr/006-platform-owned-business-information.md). A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
 
+Architecturally accepted, not implemented:
+
+- [Foster Care](docs/capabilities/foster-care.md)
+
 Not implemented:
 
 - Update Animal
