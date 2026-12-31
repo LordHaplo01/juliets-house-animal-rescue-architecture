@@ -316,6 +316,8 @@ test('the application account can’t delete records or change what was uploaded
 		'DELETE FROM platform.animal',
 		'DELETE FROM platform.document',
 		'DELETE FROM foster_care.update_photo',
+		'DELETE FROM foster_care.care_update',
+		'UPDATE foster_care.metric_entry SET value = value',
 		'DELETE FROM foster_care.photo_framing',
 		`UPDATE platform.document SET checksum = checksum`,
 		`UPDATE foster_care.care_update SET recorded_by = recorded_by`,

@@ -3,13 +3,19 @@
 # Real settings are kept outside this repository. Never put real names, phone
 # numbers, email addresses, or secrets in this file.
 #
-# Later build pieces add sections for metrics, rescue rules, and contacts.
+# A later build piece adds a section for rescue rules.
 
 organization:
   # Shown at the top of every page.
   name: "Organization name here"
   # A time zone name such as "Europe/Paris".
   timeZone: "Etc/UTC"
+  # Optional. How everyone sees values. Another unit can still be entered.
+  units:
+    # "pounds" shows pounds and ounces. The other choice is "grams".
+    weight: pounds
+    # The other choice is "celsius".
+    temperature: fahrenheit
 
 sessions:
   # Sign out after this many days without use.
@@ -23,3 +29,38 @@ photos:
   maximumMegabytes: 25
   # Photos with more pixels than this are kept but not shown.
   maximumMegapixels: 64
+
+# Optional. Changes to the built-in health metrics. Leave out whatever stays the same.
+# Metric names: weight, eating, stool, urine, eyes_nose, energy, temperature,
+# skin_coat, ears, mouth_gums, belly, vomiting, medication
+health:
+  # Shown before "More", in this order.
+  shownFirst: [weight, eating, stool, urine, eyes_nose, energy, temperature]
+  metrics:
+    weight:
+      # In grams. A weight outside these is questioned, never refused.
+      lowest: 30
+      highest: 50000
+      # Percent. A weight this different from the last one is questioned.
+      askAtChange: 25
+    temperature:
+      # In Celsius.
+      lowest: 32
+      highest: 43
+    stool:
+      label: "Stool"
+      choices:
+        # Change a label, or add a choice with a new name. To stop offering a
+        # choice, use "retired: true". Never reuse a name for something else.
+        firm: { label: "Firm" }
+
+# No choice is urgent until the Health Director confirms it. To mark one, add a
+# contact, then name that contact in the choice. Remove the "#" marks to use this.
+#
+# contacts:
+#   health:
+#     name: "Health contact"
+#     phone: "phone number here"
+#
+# Under "choices" above:
+#   black_tarry: { urgent: health }

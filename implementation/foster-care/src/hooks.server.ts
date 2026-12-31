@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import * as environment from '$app/env/private';
+import { metricsFor } from '#lib/server/foster-care/metrics.ts';
 import { NotAllowedError } from '#lib/server/foster-care/permissions.ts';
 import { NotFoundError } from '#lib/server/foster-care/problems.ts';
 import { application, startApplication, stopApplication } from '#lib/server/platform/application.ts';
@@ -14,6 +15,8 @@ import { sessionCookie } from '#lib/server/web/cookies.ts';
 export const init: ServerInit = async () => {
 	try {
 		await startApplication({ ...environment }, { checkBodySize: !dev });
+		// Refuses to start if, for example, an urgent choice has nobody to call.
+		metricsFor(application().settings);
 	} catch (problem) {
 		if (problem instanceof ConfigurationError) {
 			for (const description of problem.problems) log('error', 'configuration_problem', { description });

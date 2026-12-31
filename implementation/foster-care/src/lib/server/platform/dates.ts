@@ -40,6 +40,11 @@ export function parseLocalTime(text: string, timeZone: string): Date | undefined
 	}
 }
 
+/** Writes a moment as a date and time field needs it: "2026-12-31T14:05". */
+export function writeLocalTime(moment: Date, timeZone: string): string {
+	return zoned(moment, timeZone).toPlainDateTime().toString({ smallestUnit: 'minute' });
+}
+
 /** An estimated age becomes a date, so the animal keeps getting older. */
 export function birthDateFromAge(age: Age, today: string): string {
 	return Temporal.PlainDate.from(today).subtract({ [age.unit]: age.amount }).toString();

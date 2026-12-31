@@ -8,7 +8,7 @@ This specification is limited to Version 1. Later ideas are kept in the [Foster 
 
 ## Status
 
-Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed. Updates, care status, and care schedules are not built yet.
+Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, and 1b are built and deployed: sign-in, animals, and photos, running on the server for one foster. Updates are built but not deployed. Care status and care schedules are not built yet.
 
 Foster Care is the first slice of Foster Management. The rest of Foster Management is not defined here.
 
@@ -110,7 +110,11 @@ Version 1 is delivered in four steps. Each step is useful by itself.
 - The platform does not diagnose or replace veterinary advice.
 - The organization can mark a choice as urgent. Recording it saves the update and tells the foster to call, using contacts from settings.
 - Weights for a whole litter can be entered on one screen. Each weight belongs to one animal, and an animal left blank is not recorded.
+- Weights are shown in the unit the organization chooses, whichever unit was entered.
 - A birth date can be estimated and is shown as an estimate.
+- A value that looks like a typing error brings up a question. It never prevents saving.
+- Every part of an update can be corrected. The earlier version is kept.
+- An update recorded for the wrong animal can be moved by someone who can edit both animals. Both histories show the move.
 
 ## Care Schedules
 

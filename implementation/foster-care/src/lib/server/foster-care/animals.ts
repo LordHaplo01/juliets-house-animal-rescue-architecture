@@ -407,9 +407,18 @@ export async function getAnimalPage(
 	};
 }
 
+/** What is newest for an animal */
+export interface Newest {
+	photo: Date | null;
+	update: Date | null;
+	/** The newest update has a weight. */
+	weighed: boolean;
+}
+
 /** The short status on Home. Nothing here suggests that something is missing. */
-export function shortStatus(newestPhoto: Date | null, addedAt: Date, timeZone: string, now: Date): string {
-	const when = describeDayBriefly(newestPhoto ?? addedAt, timeZone, now);
-	if (!newestPhoto) return `Added ${when}`;
+export function shortStatus({ photo, update, weighed }: Newest, addedAt: Date, timeZone: string, now: Date): string {
+	if (update && (!photo || update > photo)) return `${weighed ? 'Weighed' : 'Updated'} ${describeDayBriefly(update, timeZone, now)}`;
+	const when = describeDayBriefly(photo ?? addedAt, timeZone, now);
+	if (!photo) return `Added ${when}`;
 	return when === 'today' || when === 'yesterday' ? `New photo ${when}` : `Photo from ${when}`;
 }

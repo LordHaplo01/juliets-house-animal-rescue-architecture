@@ -4,7 +4,7 @@
 
 Solution Design
 
-Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, and 1b are built and deployed: the foundation, animals and photos, and the server version. One foster uses it. Piece 3, updates, is built but not yet tested or deployed.
 
 Accepted decisions are recorded in these documents:
 
@@ -170,7 +170,7 @@ Work follows documentation, then design, then build. The week of 2026-12-29 is a
 | 3. Solution Design: experience | Complete. The foster approved rough mockups of the home page and Animal Page on 2026-12-30. |
 | 4. Solution Design: technical | Complete for step 1. The [Solution Design](../docs/solution-design/foster-care.md) was approved on 2026-12-30. It covers the data, sign-in, photo storage, care schedules, and backup. Email and messaging are designed before their build steps. |
 | 5a. Build: local foundation | Complete. The application runs locally with sign-in, database, settings, tests, and an empty home page. |
-| 5b. Build: deployed foundation | The application is deployed and backed up, and a restore has succeeded. |
+| 5b. Build: deployed foundation | Deployed. The application runs on the server, with a nightly backup. A restore check succeeded on the server on 2026-12-31, and all tables and photos matched. The sign-in client ID and secret come from the application's entry in Authentik and are entered in the Komodo stack. |
 | 5c. Build: web experience and animal record | The home page, Animal Pages, updates, photos, care schedules, and care status work for one foster's real animals, in the remaining pieces listed in the Solution Design. The foster reviews finished pages on a phone as they are built. |
 | 6. Build: Requests | Designed first. A Health or Adoption Request can be raised, emailed to default recipients, and resolved. A signed-in participant can add a person or a role, and anyone added receives the conversation so far and later messages. |
 | 7. Build: email replies | Replies are saved to the Request and shared with its participants. |
@@ -194,7 +194,7 @@ Each capability should be useful alone and share common platform parts.
 | Shared part | Current position | Use in Foster Care |
 | --- | --- | --- |
 | People and roles | One platform-wide list is accepted in [ADR-008](../docs/adr/008-platform-people-and-roles.md). The Laundry proof of concept still keeps its own list. | Use the platform-wide list. Laundry moves to it at a later date. |
-| Animal identity | Accepted in [ADR-007](../docs/adr/007-platform-animal-identity.md), not implemented. | Give each animal a platform identifier, with an optional Pawlytics identifier. |
+| Animal identity | Accepted in [ADR-007](../docs/adr/007-platform-animal-identity.md). Foster Care has the first implementation, without the Pawlytics identifier. | Give each animal a platform identifier, with an optional Pawlytics identifier. |
 | Channels and Requests | Accepted in [ADR-010](../docs/adr/010-shared-channels-and-requests.md), not implemented. | Build the Health and Adoption Channels first so that other areas can reuse the approach. |
 | Document Service | Described in [ADR-005](../docs/adr/005-reusable-document-service.md). An initial implementation supports Observation documents. | Extend for animal photos and, later, video. |
 | Notification Service | Planned, not implemented. | Build only the email and reminders Version 1 needs, in a form Task Coordination can reuse. |
@@ -306,6 +306,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a and 2 are built. Piece 1b, deployment, is prepared but not deployed.
-2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first.
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, and 1b are built and deployed. Piece 3, updates, is built. Release it after its tests pass in the server build and a fresh backup is saved.
+2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first. No choice is marked urgent until the Health Director confirms them.
 3. Add workflow and sequence diagrams as the design is settled.

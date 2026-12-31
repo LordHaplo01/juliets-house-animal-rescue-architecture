@@ -4,7 +4,9 @@ The Foster Care web experience described in the [Solution Design](../../docs/sol
 
 ## Status
 
-Build pieces 1a and 2 are built. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates, care status, and care schedules are not built yet. The server version is prepared, and nothing is deployed.
+Build pieces 1a, 2, and 1b are built and deployed. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Care status and care schedules are not built yet.
+
+Piece 3, updates, is built but not yet tested or deployed: weights, health choices, notes, history, corrections, and moving an update to the right animal.
 
 ## Try It
 
@@ -84,6 +86,8 @@ To check another file, add its path: `node scripts/check-settings.ts path\to\fil
 
 The application refuses to start if a setting is wrong. It names the setting but never prints the value. [The example](config/settings.example.yaml) has placeholders only. Restart the application after a change.
 
+The example shows how to change health choices and units, and how to mark a choice urgent. **No choice is urgent until the Health Director confirms it.** An urgent choice needs a contact with a phone number.
+
 ## Test
 
 The server runs all of these while it builds the image. On a development computer, test only what changed, for example `node scripts/tool.ts vitest run tests/unit/move.test.ts`.
@@ -98,7 +102,7 @@ npm run advisories
 
 | Command | Checks |
 | --- | --- |
-| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, and photos |
+| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, photos, and updates |
 | `npm run check` | Types and common accessibility mistakes |
 | `npm run build` | The production build |
 | `npm run test:browser` | The production build in Edge, at phone and desktop sizes. Run the build first. |
@@ -119,7 +123,7 @@ The private files are kept. To remove everything that was installed or built, st
 
 ## Real Sign-In, for Later
 
-Nobody needs this to try Foster Care. The real sign-in service is set up once, on the server.
+Nobody needs this to try Foster Care. The real sign-in service is set up once, for the server. Its client ID and secret come from the application's entry in Authentik and are entered in the Komodo stack.
 
 To use it on a development computer:
 

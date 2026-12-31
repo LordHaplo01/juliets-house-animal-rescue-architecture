@@ -4,7 +4,7 @@ import type { Person } from '../platform/people.ts';
  * What a person may do in Foster Care. Later build pieces add the remaining
  * rows of the permission table in the Solution Design.
  */
-export type Action = 'view records' | 'add animal' | 'choose foster' | 'change animal' | 'change photos';
+export type Action = 'view records' | 'add animal' | 'choose foster' | 'change animal' | 'change photos' | 'change updates';
 
 /** The person who cares for the animal now, or who last did. */
 export interface Fostered {
@@ -28,6 +28,7 @@ export function can(person: Person | null, action: Action, animal?: Fostered): p
 			return holds('administrator');
 		case 'change animal':
 		case 'change photos':
+		case 'change updates':
 			if (!animal) return false;
 			return (holds('foster') && animal.fosterId === person.id) || holds('health_director') || holds('administrator');
 		default:

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
+	import CareRecord from '#lib/components/CareRecord.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 	import PhotoTiles from '#lib/components/PhotoTiles.svelte';
@@ -61,6 +62,8 @@
 	</div>
 </article>
 
+<CareRecord {animal} care={data.care} filters={data.filters} />
+
 {#if animal.days.length}
 	<section class="photos" aria-labelledby="photos">
 		<h2 id="photos">Photos</h2>
@@ -83,6 +86,7 @@
 
 {#if animal.canChange}
 	<div class="reach">
+		<a class="button" href="/animals/{animal.id}/updates/add"><Icon name="plus" />Add update</a>
 		<a class="button" href="/animals/{animal.id}/photos/add"><Icon name="camera" />Add photo</a>
 	</div>
 {/if}

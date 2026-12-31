@@ -48,6 +48,9 @@ COPY scripts ./scripts
 COPY server ./server
 COPY workers ./workers
 COPY src/lib/server/platform ./src/lib/server/platform
+# Settings and the settings check need these two.
+COPY src/lib/server/foster-care/metrics.ts ./src/lib/server/foster-care/metrics.ts
+COPY src/lib/weight.ts ./src/lib/weight.ts
 # The server chooses the account that runs this, so every account must be able to read it.
 RUN chmod -R a+rX,go-w /app
 

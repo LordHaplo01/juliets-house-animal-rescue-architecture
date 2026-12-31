@@ -8,7 +8,7 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Pieces 1a and 2 are built. Piece 1b, deployment, is prepared but not deployed. All tests run in the server's image build, which has not run yet. Steps 2 to 4 each need their own approved design.
+Approved for step 1 on 2026-12-30. Pieces 1a, 2, and 1b are built and deployed: the foundation, animals and photos, and the server version. Piece 3, updates, is built but not yet tested or deployed. All tests run in the server's image build. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -178,8 +178,8 @@ An animal's display photo is its newest that can be shown, unless one is pinned.
 |  Cat, about 9 weeks (estimated)  |
 |  "Falls asleep in the food bowl" |
 +----------------------------------+
-|  Weight        910 g             |
-|  +45 g over 3 days (15 g a day)  |
+|  Weight        2 lb 0.1 oz       |
+|  +1.5 oz over 3 days             |
 |  [ chart ]              [ Log ]  |
 +----------------------------------+
 |  Eating     Good      Today      |
@@ -213,12 +213,60 @@ If the animal's age is unknown, the page suggests adding an estimate and explain
 
 | Shown first | Under "More" |
 | --- | --- |
-| Weight, eating, stool, urine, eyes and nose, energy, temperature | Skin and coat, ears, mouth and gums, belly, vomiting, medication, note |
+| Weight, eating, stool, urine, eyes and nose, energy, temperature | Skin and coat, ears, mouth and gums, belly, vomiting, medication |
 
-- Choices, labels, and units come from settings.
+- A note is always shown, below the first group.
+- Choices, labels, and units have built-in values that settings can change.
+- Several choices can be recorded for stool, urine, eyes and nose, skin and coat, ears, mouth and gums, and belly. The choice that says nothing is wrong, such as "Clear" or "None seen", can't be combined with others. Eating, energy, and vomiting take one choice.
+- The stool choices are Firm, Soft, Loose, Watery, Bloody, Black or tarry, and None seen. Compare them with the types in the organization's foster guide.
 - Nothing is selected in advance. An unanswered metric is shown as "Not recorded".
 - One update can hold any mix of metrics, photos, and a note. Its date and time default to now and can be changed.
 - Medication records what the foster gave. The application does not suggest medicines or doses.
+
+**Weights**
+
+- People see weights in pounds and ounces everywhere: the form, the Animal Page, history, and later the chart and emails. This is an organization setting, so another organization can choose grams. Temperatures start in °F.
+- Pounds and ounces are two boxes, with ounces to one decimal, such as 2 lb 3.5 oz. Grams can be entered instead and are still shown in pounds and ounces.
+- Under one pound, only ounces are shown, such as 14.5 oz.
+- Changes are shown in ounces, such as "+1.5 oz".
+
+## Entry Form
+
+Adding and correcting an update use the same form.
+
+- **The right animal:** the animal's photo and name are at the top and stay visible while scrolling.
+- **Easy to use:** buttons and choices are large, and number fields open a number keypad. Text, choices, and messages meet the contrast target in light and dark modes.
+- **After saving:** the page shows what was saved in large text, such as "Weight 2 lb 3 oz", with an "Edit" button beside it.
+
+## Checking for Typing Errors
+
+The form asks "Is this right?" and shows the last value when:
+
+- A weight is very different from the animal's last weight before that time. The size of the difference is a setting.
+- A number is outside the accepted range in settings.
+
+The foster can change the value or save it as it is. **The question never blocks saving.** It is about typing, not health, and the wording says so. The check runs on the server, so it also works without scripts. If an urgent choice is part of the same update, the message to call appears without waiting for an answer.
+
+Only something that can't be stored must be fixed first: text in a number field, a weight that is not above zero, or a time in the future.
+
+## Correcting an Update
+
+- For someone who can edit the animal, one tap on an entry in the history opens it for editing. Others see it without the form.
+- Every value, the note, and the date and time can be changed. A value can also be cleared, which makes it "Not recorded".
+- The time can't be later than when the update was first saved.
+- Removing an update hides it, and it can be restored. Its photos stay.
+- The earlier version is kept. An "Edited" label opens it.
+
+## Moving an Update to Another Animal
+
+An update saved for the wrong animal can be moved by someone who can edit both animals.
+
+1. "Wrong animal?" on the edit form lists the animals the person can edit, with photos.
+2. The next screen shows both animals, their last weights, and what will move. Nothing moves until the person confirms.
+3. The values, note, photos, time, and the name of the person who recorded it move together. A moved photo that was pinned is unpinned.
+4. Both histories show the move: "Moved to" on one animal and "Moved from" on the other.
+
+An update moved by mistake can be moved back.
 
 ## Urgent Choices
 
@@ -236,7 +284,7 @@ The message and contact are loaded with the form. **If saving fails, the message
 - The horizontal axis uses real dates, so uneven intervals look uneven.
 - The line breaks where the gap between weights is longer than a length set in settings. Missing days are never filled in.
 - With fewer than three weights, the page shows numbers instead of a chart.
-- A change always states the period it covers, such as "+45 g over 3 days".
+- A change always states the period it covers, such as "+1.5 oz over 3 days".
 - The target growth line appears only for the dates when a growth rule applies. It starts from the first weight recorded in that period.
 - The chart has a text summary and a table of the same values.
 
@@ -245,7 +293,7 @@ The message and contact are loaded with the form. **If saving fails, the message
 - One screen lists the litter in a fixed order, with each animal's photo, name, last weight, and an empty field.
 - Blank animals are skipped. "Not recorded" is not stored as a weight.
 - Each animal is saved separately and shows its own result. One failure does not lose the others, and retrying cannot save a weight twice.
-- A large change from the last weight asks "Is this right?" to catch typing errors. The foster can still save it.
+- [Typing errors](#checking-for-typing-errors) are checked in the same way as for one animal.
 
 ## Other Screens
 
@@ -358,6 +406,8 @@ erDiagram
         timestamptz recorded_at
         text note "optional"
         integer version
+        timestamptz removed_at "optional"
+        uuid moved_to FK "optional"
     }
     METRIC_ENTRY {
         uuid id PK
@@ -365,6 +415,8 @@ erDiagram
         text metric
         numeric value "optional"
         text choice "optional"
+        text words "optional"
+        text as_entered "optional"
         text label_at_entry
         boolean urgent_at_entry
     }
@@ -396,11 +448,12 @@ erDiagram
 ## Data Rules
 
 - **Identifiers** are random and are generated by the platform. The Pawlytics identifier is never used as a key.
-- **Blank stays blank.** A metric that was not answered has no row. There is no "normal" default.
+- **Blank stays blank.** A metric that was not answered has no row, and there is one row for each value or choice that was. There is no "normal" default.
 - **Two times are kept:** when something happened and when it was recorded. Both are stored with a time zone. An update cannot be dated in the future.
-- **Weights** are stored in grams and **temperatures** in Celsius. The value and unit the foster entered are also kept, so nothing changes through rounding.
+- **Weights** are stored in grams and **temperatures** in Celsius. What the foster entered is also kept with its unit, such as "2 lb 3.5 oz", so a correction starts from what was typed. Ounces are rounded to one decimal and grams to one decimal.
 - **Choices** keep the label used at the time, so later settings changes do not rewrite history.
 - **Care status** adds a row for each change. The current status is the one with the latest date. If dates match, the most recently recorded one is current.
+- **A moved update** is saved again under the right animal, and its photos are attached there. The first copy stays, hidden and linked to the new one, so nothing is deleted. Charts, schedules, and latest values use only the new one.
 - **Version numbers** are kept on every record that can be edited, so a save based on an older copy is refused.
 - **Assignment** has start and end dates. An animal has at most one current foster.
 - **Adoption details** are in their own table so that ordinary animal queries cannot return them by accident.
@@ -418,6 +471,7 @@ Every server action checks permission in the Foster Care services. Hiding a butt
 | View adoption details about people | Yes | No | No | Yes |
 | Change adoption details | Yes | No | No | Yes |
 | Add or correct updates and photos | Yes | No | Yes | Yes |
+| Move an update to another animal | If they can edit both | No | Yes | Yes |
 | Change identity, litter, or care status | Yes | No | Yes | Yes |
 | Add or change foster reminders | Yes | No | No | No |
 | Adjust a rescue rule for one animal ([later](#rule-adjustments)) | No | No | Yes | Yes |
@@ -453,6 +507,7 @@ The application uses the OpenID Connect authorization code flow with PKCE.
 - Create a confidential client with a signing key selected and only the authorization code grant allowed.
 - Enter the exact redirect address. If the field is left empty, Authentik accepts the first address used.
 - Limit the application to approved people.
+- Authentik creates the client ID and client secret. The operator copies both from the application's entry in Authentik into the stack's environment in Komodo, then deploys the stack. If either is replaced in Authentik, enter the new value in Komodo and deploy again.
 - Use a separate client for local development, so the deployed client accepts only its own address.
 - Do not change the subject setting after people are linked, because their links would stop working.
 
@@ -608,8 +663,8 @@ Settings are in one YAML file outside the repository. It is mounted read-only an
 
 | Section | Contents |
 | --- | --- |
-| Organization | Name, branding, time zone, and units |
-| Metrics | Order, labels, choices, urgent choices, and accepted ranges |
+| Organization | Name, branding, time zone, and the units people see |
+| Health | Changes to the built-in metrics: order, labels, choices, urgent choices, accepted ranges, and how different a weight must be before the form asks |
 | Rescue rules | Care rules, growth rules, and window start times |
 | Contacts | Roles or names, phone numbers, and which urgent choices use them |
 | Photos | Size limits |
@@ -631,6 +686,7 @@ Every change to a record is saved with who made it, when, what changed, and the 
 
 - The application's database account can add change history but cannot edit or delete it.
 - Correcting an update keeps the earlier version. An "Edited" label opens it.
+- Moving an update is recorded for both animals, with who moved it and when. Its earlier versions stay with it.
 - Removing an update hides it and records who removed it. It can be restored.
 - Care schedules and charts use the corrected values.
 - Changes to adoption details have the same visibility as the details themselves. Others do not see them in the history.
@@ -693,7 +749,7 @@ PostgreSQL's documentation advises that `pg_dump` is generally not the right cho
 
 ## Restore Test
 
-**No new animal is added on the server until a restore has succeeded.** The moved record is checked first, while the foster's computer still has its own copy. Repeat the test every three months and before a major database upgrade.
+**A restore succeeded on the server on 2026-12-31. All tables and photos matched.** Repeat the test every three months and before a major database upgrade.
 
 One command does steps 1 to 4 and reports the result:
 
@@ -716,6 +772,7 @@ Messages say what happened, whether anything was saved, and what to do next. The
 | No connection while saving | "Not saved. Your entries are still here." and a retry button | Uses the same form key, so a retry cannot save twice |
 | Urgent choice cannot be saved | The message to call, plus a notice that it was not saved | Offers to retry |
 | Session expired | A request to sign in, with a warning before entries would be lost | Returns to the same page |
+| A number looks like a typing error | "Is this right?" with the last value, and a choice to change it or save it | Saves it if the foster says so |
 | Photo too large or unsupported | The limit or accepted types | Keeps the rest of the update |
 | Photo cannot be prepared | "Photo saved, but it can't be shown yet." | Keeps the original and allows a retry |
 | HEIC photo arrives | The same message, with the phone setting that avoids it | Keeps the original |
@@ -773,7 +830,7 @@ The server builds the image from a commit, through its deployment tool, Komodo. 
 | Application | Starts only after the migration succeeds |
 | Backup | Saves a nightly copy. It reports itself as unhealthy if there is no good copy from the last 36 hours. |
 
-- Nobody invents or copies a database password. The one value that comes from outside is the sign-in client's identifier and secret.
+- Nobody invents or copies a database password. Only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik and are entered in the Komodo stack. The prepare step saves the secret as a private file that only the application can read. Neither value is in this repository or the Docker Compose repository.
 - All data and passwords are in the stack's private folder. The application can read only its own password and the client secret.
 - The application's file system is read-only, except for photos and temporary files.
 
@@ -781,7 +838,15 @@ The server builds the image from a commit, through its deployment tool, Komodo. 
 
 **No automatic image updates.** Every service in the stack is excluded from automatic image updates. The operator updates them deliberately, after a backup, and reviews available updates every month so that security fixes are not missed.
 
-**Going back.** Name the earlier tag. Migrations must therefore keep working with the previous version.
+**Going back.** Name the earlier tag. From piece 3 on, a version starts with a database that a newer version has updated only if:
+
+- Every migration it knows is present and unchanged.
+- Every newer migration only added something. This is worked out when a migration is applied, and it is recorded in the database. Anything that is not clearly an addition counts as a change.
+
+Two limits apply:
+
+- The version before piece 3 has a stricter check, so it can't start after piece 3 has updated the database. Going back that far means restoring a backup. Take one just before releasing piece 3.
+- An earlier version refuses a settings file with sections it doesn't know. Remove them before going back.
 
 The Docker Compose repository remains the only way to deploy. The public address is set when the application starts, so another organization can use the same image. It is not recorded in this repository.
 
@@ -789,7 +854,7 @@ The Docker Compose repository remains the only way to deploy. The public address
 
 ## Moving the Local Record to the Server
 
-The foster began using the local copy for real animals on 2026-12-31. **Those animals, photos, and their history must move to the server in piece 1b. They are not entered again.**
+The foster began using the local copy for real animals on 2026-12-31. **Those animals, photos, and their history move to the server in piece 1b. They are not entered again.** The server now holds the real record, so migrations may only add to it.
 
 1. One command on the foster's computer saves a dated copy and packs people, animals, photos, history, and settings into one file. Identifiers, dates, and history stay the same.
 2. The operator copies the file into the stack's private folder.
@@ -798,20 +863,20 @@ The foster began using the local copy for real animals on 2026-12-31. **Those an
 
 The test sign-in and local sessions are not moved. Instead, **the first account to sign in on the server is connected to the foster's existing person, once.** This is safe only because the sign-in service allows nobody else to use the application, so that rule must be in place first. It is recorded in the change history. Everyone after that is connected with a reference code.
 
-Until the move, the local database and photos are kept in the operator's private folder, outside the repository. Each local start saves a dated copy there and keeps the last 10. Nothing deletes local records automatically.
+The local database and photos are kept in the operator's private folder, outside the repository. Each local start saves a dated copy there and keeps the last 10. Nothing deletes local records automatically.
 
 ---
 
 # Build Order
 
-Pieces 1a and 2 were built on a developer's computer, and piece 1b then puts both on the server. After that, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
+Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. All three are built and deployed. Piece 3 is built on a branch and not yet tested or deployed. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
 
 | Piece | Result |
 | --- | --- |
 | 1a. Local foundation | The application runs locally with sign-in, database, settings, tests, and an empty Home. Change history is part of the database. |
 | 2. Animals and photos | The foster can add animals and photos and see Home and a basic Animal Page. **First real use**, on the foster's own computer. |
 | 1b. Deployed foundation | The application is deployed at its own address and backed up, and a restore has succeeded. The local record is moved, and the foster can sign in on a phone. |
-| 3. Updates | Weight, health metrics, notes, history, corrections, and urgent choices |
+| 3. Updates | Weight, health metrics, notes, history, corrections, moves to the right animal, questions about typing errors, and urgent choices |
 | 4. Weight | Chart, changes over time, and whole-litter weigh-in |
 | 5. Care status | Status changes, past animals, Remembered, and adoption details |
 | 6. Care schedules | Rescue rules, foster reminders, and the growth line |
@@ -889,7 +954,8 @@ An approved commit would trigger the same build without an operator starting it.
 
 | Item | From | Needed before |
 | --- | --- | --- |
-| Urgent choices and contacts, confirmed in writing | The Health Director and an Administrator | Piece 3 |
+| Urgent choices and contacts, confirmed in writing. Until then no choice is marked urgent. | The Health Director and an Administrator | Marking any choice as urgent |
+| A comparison of the stool choices with the organization's foster guide | The foster | Relying on the choices |
 | Rescue rules and growth targets, confirmed in writing. Until then there are no rules, not guessed ones. | The Health Director and an Administrator | Piece 6 |
 | A check that the daily windows suit the foster: 05:00 once a day, and 05:00 and 17:00 twice a day | The foster | Piece 6 |
 | Written steps for a full recovery from a backup, tried once | The operator | Anyone other than the first foster relies on Foster Care |

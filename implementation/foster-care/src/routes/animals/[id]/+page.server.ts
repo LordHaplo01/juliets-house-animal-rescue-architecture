@@ -1,12 +1,17 @@
 import { getAnimalPage } from '#lib/server/foster-care/animals.ts';
 import { describeRefusal } from '#lib/server/foster-care/photos.ts';
+import { getCareRecord, historyFilters, type HistoryFilter } from '#lib/server/foster-care/updates.ts';
 import { application } from '#lib/server/platform/application.ts';
 import { FileRefusedError } from '#lib/server/platform/documents.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const app = application();
+	const show = url.searchParams.get('show') ?? '';
+	const filter = Object.hasOwn(historyFilters, show) ? (show as HistoryFilter) : 'all';
 	return {
+		care: await getCareRecord(app, locals.person, params.id, { filter, whole: url.searchParams.has('whole') }),
+		filters: Object.entries(historyFilters) as [HistoryFilter, string][],
 		animal: await getAnimalPage(app, locals.person, params.id),
 		photoProblem: explain(url.searchParams.get('photo'), app.settings.photos.maximumMegabytes)
 	};

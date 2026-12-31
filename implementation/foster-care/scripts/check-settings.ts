@@ -1,4 +1,5 @@
 import { resolve } from 'node:path';
+import { metricsFor } from '../src/lib/server/foster-care/metrics.ts';
 import { loadSettings } from '../src/lib/server/platform/settings.ts';
 import { ConfigurationError } from '../src/lib/server/platform/configuration.ts';
 import { loadLocalEnvironment, run } from './environment.ts';
@@ -9,6 +10,6 @@ loadLocalEnvironment();
 await run(() => {
 	const file = named ?? process.env.SETTINGS_FILE;
 	if (!file) throw new ConfigurationError(['SETTINGS_FILE is blank.']);
-	loadSettings(file);
+	metricsFor(loadSettings(file).settings);
 	console.log('The settings are valid.');
 });

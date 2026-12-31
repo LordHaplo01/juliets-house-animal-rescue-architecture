@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, inject, test } from 'vitest';
 import { withClient } from '../../scripts/postgres.ts';
-import { migrate, MigrationError, readMigrations } from '../../src/lib/server/platform/migrations.ts';
+import { migrate, MigrationError, onlyAdds, readMigrations } from '../../src/lib/server/platform/migrations.ts';
 import { createTestDatabase, migrationsDirectory } from '../support/temporary-cluster.ts';
 
 let directory: string;
@@ -45,10 +45,60 @@ test('refuses changed, missing, or out-of-order migrations', async () => {
 	const changed = real.map((item, index) => (index === 0 ? { ...item, checksum: 'changed' } : item));
 	await withClient(migration, async (client) => {
 		await expect(migrate(client, changed)).rejects.toBeInstanceOf(MigrationError);
-		await expect(migrate(client, real.slice(0, -1))).rejects.toBeInstanceOf(MigrationError);
 	});
-	writeFileSync(join(directory, '0009_gap.sql'), 'SELECT 1;');
+	writeFileSync(join(directory, '0099_gap.sql'), 'SELECT 1;');
 	expect(() => readMigrations(directory)).toThrow(MigrationError);
+});
+
+test('an earlier version still starts after a newer one, if the newer migrations only added something', async () => {
+	const { migration } = await createTestDatabase(inject('cluster'), { migrated: true });
+	const newer = (sql: string) => {
+		writeFileSync(join(directory, next), sql);
+		return readMigrations(directory);
+	};
+	await withClient(migration, async (client) => {
+		await migrate(client, newer('CREATE TABLE platform.newer (id int);'));
+		expect(await migrate(client, real)).toEqual([]);
+		// Every migration this version knows must still be there, and unchanged.
+		const changed = real.map((item, index) => (index === 1 ? { ...item, checksum: 'changed' } : item));
+		await expect(migrate(client, changed)).rejects.toThrow(/was changed after it was applied/);
+		await client.query('BEGIN');
+		await client.query('DELETE FROM platform.schema_migration WHERE version = 2');
+		await expect(migrate(client, real)).rejects.toThrow(/missing migration 2/);
+		await client.query('ROLLBACK');
+	});
+
+	const { migration: other } = await createTestDatabase(inject('cluster'), { migrated: true });
+	await withClient(other, async (client) => {
+		await migrate(client, newer('ALTER TABLE platform.animal DROP COLUMN markings;'));
+		await expect(migrate(client, real)).rejects.toThrow(/changes more than this version can work with/);
+	});
+});
+
+test('knows which migrations only add', () => {
+	// From here on, every migration must, because there is real data.
+	expect(real.slice(7).filter((item) => !item.onlyAdds).map((item) => item.name)).toEqual([]);
+	for (const sql of [
+		'CREATE TABLE a.b (id int NOT NULL, c text CHECK (c <> \'\'));',
+		'-- A comment; with DROP TABLE\nCREATE INDEX i ON a.b (id);',
+		'ALTER TABLE a.b ADD COLUMN c text CHECK (char_length(c) <= 5),\n ADD COLUMN d int;',
+		'GRANT UPDATE (c, d) ON a.b TO someone;'
+	]) {
+		expect(onlyAdds(sql), sql).toBe(true);
+	}
+	for (const sql of [
+		'DROP TABLE a.b;',
+		'ALTER TABLE a.b DROP COLUMN c;',
+		'ALTER TABLE a.b ADD COLUMN c int, DROP COLUMN d;',
+		'ALTER TABLE a.b ADD COLUMN c int NOT NULL;',
+		'ALTER TABLE a.b ADD CHECK (c > 0);',
+		'ALTER TABLE a.b RENAME TO c;',
+		'CREATE UNIQUE INDEX i ON a.b (id);',
+		'UPDATE a.b SET c = 1;',
+		'CREATE TABLE a.c (id int); DELETE FROM a.b;'
+	]) {
+		expect(onlyAdds(sql), sql).toBe(false);
+	}
 });
 
 test('gives the same checksum to Windows and Linux copies', () => {

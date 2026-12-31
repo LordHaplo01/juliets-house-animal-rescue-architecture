@@ -125,7 +125,7 @@ The Laundry implementation assembles a mobile-friendly page in an n8n workflow, 
 
 # Shared Concepts and Organization Boundaries
 
-The following decisions are accepted. Only the people and roles list has a first implementation, in the local foundation for Foster Care, and it is not deployed:
+The following decisions are accepted. Animal identity and the people and roles list have a first implementation, deployed with Foster Care:
 
 - **Animal identity:** the platform gives each animal its own identifier. A Pawlytics identifier is optional, and Pawlytics remains authoritative for official animal records. See [ADR-007](adr/007-platform-animal-identity.md).
 - **People and roles:** there is one platform-wide list of people, who can hold several roles or none. Each capability defines what those roles may do. Authentication remains separate and replaceable. Laundry's separate list moves to the platform-wide list at a later date. See [ADR-008](adr/008-platform-people-and-roles.md).
@@ -211,7 +211,7 @@ Business Services are independent of the user interface and may be consumed by c
 ### Architecturally Accepted / Partially Implemented
 
 - Volunteer Task Coordination — a reusable Business Capability realized through Business Services. A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
-- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed.
+- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, and 1b are built and deployed: sign-in, animals, and photos, running on the server for one foster.
 
 ### Architecturally Accepted / Not Implemented
 

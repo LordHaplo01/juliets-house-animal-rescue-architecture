@@ -6,13 +6,23 @@ import type { Pool } from 'pg';
 import { recordChange } from './change-history.ts';
 import { ConfigurationError } from './configuration.ts';
 import { transaction } from './database.ts';
+import { weightUnits } from '../../weight.ts';
 
 const text = z.string().refine((value) => value.trim() !== '', 'is blank.');
+
+const label = text.refine((value) => [...value].length <= 40, 'is longer than 40 characters.');
 
 const settingsSchema = z.strictObject({
 	organization: z.strictObject({
 		name: text,
-		timeZone: text.refine((value) => value.trim() === '' || isTimeZone(value), 'is not a known time zone name.')
+		timeZone: text.refine((value) => value.trim() === '' || isTimeZone(value), 'is not a known time zone name.'),
+		// How everyone sees a value. Another unit can still be typed.
+		units: z
+			.strictObject({
+				weight: z.enum(weightUnits).default('pounds'),
+				temperature: z.enum(['fahrenheit', 'celsius']).default('fahrenheit')
+			})
+			.prefault({})
 	}),
 	sessions: z
 		.strictObject({
@@ -26,8 +36,43 @@ const settingsSchema = z.strictObject({
 			maximumMegabytes: z.int().min(1).max(100).default(25),
 			maximumMegapixels: z.int().min(1).max(200).default(64)
 		})
+		.prefault({}),
+	// Whom to call about an urgent choice
+	contacts: z.record(z.string(), z.strictObject({ name: label, phone: text.refine(canBeDialed, 'is not a phone number.') })).default({}),
+	// Changes to the built-in metrics. Foster Care checks that they fit together.
+	health: z
+		.strictObject({
+			shownFirst: z.array(text).optional(),
+			metrics: z
+				.record(
+					z.string(),
+					z.strictObject({
+						label: label.optional(),
+						lowest: z.number().optional(),
+						highest: z.number().optional(),
+						askAtChange: z.int().min(1).max(1000).optional(),
+						order: z.array(text).optional(),
+						choices: z
+							.record(
+								z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+								z.strictObject({
+									label: label.optional(),
+									alone: z.boolean().optional(),
+									retired: z.boolean().optional(),
+									urgent: text.optional()
+								})
+							)
+							.optional()
+					})
+				)
+				.default({})
+		})
 		.prefault({})
 });
+
+function canBeDialed(value: string): boolean {
+	return value.trim() === '' || (/^\+?[\d\s().-]+$/.test(value.trim()) && value.replace(/\D/g, '').length >= 3);
+}
 
 export type Settings = z.infer<typeof settingsSchema>;
 
@@ -109,7 +154,8 @@ export async function recordSettingsChange(pool: Pool, loaded: LoadedSettings): 
 				fingerprint: loaded.fingerprint,
 				organization: loaded.settings.organization,
 				sessions: loaded.settings.sessions,
-				photos: loaded.settings.photos
+				photos: loaded.settings.photos,
+				health: loaded.settings.health
 			}
 		});
 		return true;

@@ -290,6 +290,11 @@ html {
 	scroll-padding-bottom: 6rem;
 }
 
+/* And clear of the animal's name at the top */
+html:has(.which) {
+	scroll-padding-top: 6.5rem;
+}
+
 h3 {
 	margin: 1.5rem 0 0.6rem;
 	font-size: 1rem;
@@ -423,13 +428,14 @@ button.plain {
 	z-index: 1;
 	display: flex;
 	justify-content: center;
+	gap: 0.9rem;
 	margin-top: 1.75rem;
 	pointer-events: none;
 }
 
 .reach > * {
 	min-height: 3.4rem;
-	padding-inline: 2.25rem;
+	padding-inline: clamp(0.9rem, 4.5vw, 2.25rem);
 	box-shadow: 0 0 0 4px var(--background), 0 8px 24px rgb(40 20 8 / 0.3);
 	pointer-events: auto;
 }
@@ -822,7 +828,7 @@ label.field {
 	font-weight: 650;
 }
 
-.field :is(input:not([type='radio'], [type='file']), select),
+.field :is(input:not([type='radio'], [type='checkbox'], [type='file']), select),
 label.field input {
 	display: block;
 	width: 100%;
@@ -1068,6 +1074,395 @@ button.adjust {
 	min-height: 2.75rem;
 	margin-bottom: 0.7rem;
 	padding: 0.35rem 1.1rem 0.35rem 0.85rem;
+}
+
+/* Updates */
+
+.which {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 0.9rem;
+	margin-bottom: 1rem;
+	padding: 0.6rem 0;
+	background: var(--background);
+	border-bottom: 1px solid var(--border);
+}
+
+.which .photo {
+	flex: none;
+	width: 4rem;
+	aspect-ratio: 1;
+	border-radius: 0.9rem;
+}
+
+.which h1 {
+	min-width: 0;
+	font-size: 1.5rem;
+}
+
+.which h1 .soft {
+	display: block;
+	font-size: 0.95rem;
+	font-weight: 400;
+	letter-spacing: 0;
+}
+
+.field textarea {
+	display: block;
+	width: 100%;
+	margin-top: 0.35rem;
+	padding: 0.7rem 1rem;
+	background: var(--surface);
+	border: 1px solid var(--control-border);
+	border-radius: 0.9rem;
+	color: var(--text);
+	font: inherit;
+	resize: vertical;
+}
+
+.form.large .field {
+	margin-bottom: 1.75rem;
+}
+
+.form.large :is(legend, .field > label, .label) {
+	font-size: 1.15rem;
+	font-weight: 650;
+}
+
+.form.large .choice span {
+	min-height: 3.25rem;
+	padding: 0 1.25rem;
+	font-size: 1.05rem;
+}
+
+/* A check mark, so a chosen button doesn't depend on color alone */
+.choice [type='checkbox']:checked + span::before {
+	content: '✓' / '';
+	margin-right: 0.4rem;
+}
+
+.form.large .units .choice span {
+	min-height: 2.75rem;
+	font-size: 0.95rem;
+}
+
+.form.large .actions > * {
+	min-height: 3.5rem;
+	font-size: 1.1rem;
+}
+
+.form.large .actions > button {
+	flex: 1;
+}
+
+.numbers {
+	display: flex;
+	gap: 1rem;
+	margin-top: 0.35rem;
+}
+
+.number {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-width: 0;
+	font-size: 1.2rem;
+	font-weight: 650;
+}
+
+.field .number input:not([type='file']) {
+	width: 6.5rem;
+	min-width: 0;
+	min-height: 3.75rem;
+	margin: 0;
+	font-size: 1.6rem;
+	font-weight: 650;
+}
+
+.in-grams,
+.when-other {
+	display: none;
+}
+
+.weight:has([value='grams']:checked) .in-pounds {
+	display: none;
+}
+
+.weight:has([value='grams']:checked) .in-grams {
+	display: flex;
+}
+
+.time:has([value='other']:checked) .when-other {
+	display: block;
+	margin-top: 0.75rem;
+}
+
+.more summary {
+	display: list-item;
+	min-height: 3rem;
+	padding: 0.6rem 0;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.form .more {
+	margin-bottom: 1.75rem;
+}
+
+.question {
+	margin-bottom: 1.5rem;
+	padding: 1.1rem 1.25rem 1.25rem;
+	background: light-dark(#fdeae3, #43261b);
+	border: 2px solid var(--accent);
+	border-radius: var(--radius);
+	scroll-margin-top: 6.5rem;
+}
+
+.question .soft {
+	color: var(--text);
+}
+
+.asked {
+	margin-top: 0.75rem;
+}
+
+.asked strong {
+	font-size: 1.35rem;
+}
+
+.other-changes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 2rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--border);
+}
+
+.line {
+	display: block;
+	overflow-wrap: anywhere;
+}
+
+.note-text {
+	white-space: pre-line;
+}
+
+.saved-lines {
+	margin: 1.25rem 0;
+	font-size: 1.5rem;
+	line-height: 1.35;
+}
+
+.saved-lines .line + .line {
+	margin-top: 0.6rem;
+}
+
+.saved-lines .note-text {
+	font-size: 1.2rem;
+}
+
+.saved-note {
+	margin-bottom: 1rem;
+	font-size: 1.2rem;
+	font-weight: 650;
+}
+
+.message-line {
+	margin: 1rem 0;
+}
+
+.urgent-mark {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--accent);
+	font-size: 0.95rem;
+	font-weight: 650;
+}
+
+.health,
+.history,
+.earlier {
+	margin-top: 2.25rem;
+}
+
+.latest-weight {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-top: 0.75rem;
+	padding: 1.1rem 1.25rem;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+}
+
+.latest-weight div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.75rem;
+}
+
+.latest-weight strong {
+	font-size: 1.9rem;
+	line-height: 1.2;
+}
+
+.metrics,
+.entries {
+	margin: 0.75rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.metrics li,
+.entries li {
+	border-bottom: 1px solid var(--border);
+}
+
+.metric {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	min-height: 3.25rem;
+	padding: 0.5rem 0;
+	color: var(--text);
+	text-decoration: none;
+}
+
+.metric-name {
+	flex: 0 0 38%;
+	overflow-wrap: anywhere;
+}
+
+.metric-value {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 0 0.6rem;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.entry {
+	display: block;
+	min-height: 3.25rem;
+	padding: 0.7rem 0;
+	color: var(--text);
+	text-decoration: none;
+}
+
+a:is(.metric, .entry):hover strong {
+	text-decoration: underline;
+}
+
+.entry-notes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1rem;
+}
+
+.entry-notes > a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+}
+
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.75rem;
+}
+
+.filters a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0 1rem;
+	border: 1px solid var(--control-border);
+	border-radius: 999px;
+	color: var(--text);
+	text-decoration: none;
+}
+
+.filters [aria-current] {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-text);
+	font-weight: 650;
+}
+
+.move {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 1rem;
+}
+
+.move-animal {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.move-animal .photo {
+	margin: 0.3rem 0 0.5rem;
+	aspect-ratio: 1;
+	border-radius: 1.1rem;
+}
+
+/* Fills the screen, so it can't be missed. */
+.urgent {
+	position: fixed;
+	inset: 0;
+	z-index: 3;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: 1.5rem;
+	overflow-y: auto;
+	background: var(--background);
+	border: 0.75rem solid var(--accent);
+	color: var(--text);
+}
+
+.urgent > div {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 1.25rem;
+	max-width: 32rem;
+	min-height: 100%;
+	margin: 0 auto;
+	font-size: 1.2rem;
+}
+
+.urgent h2 {
+	font-size: 2.6rem;
+}
+
+.urgent .button {
+	flex-direction: column;
+	gap: 0;
+	min-height: 5rem;
+	font-size: 1.4rem;
+	text-align: center;
+}
+
+.urgent .button span {
+	font-size: 1.1rem;
+	font-weight: 400;
 }
 
 /* Adjust photo */

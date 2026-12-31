@@ -82,9 +82,11 @@ ${changes}`;
 
 test('accepts valid settings', () => {
 	expect(parseSettings(settings(''))).toEqual({
-		organization: { name: 'Test Rescue', timeZone: 'Europe/Paris' },
+		organization: { name: 'Test Rescue', timeZone: 'Europe/Paris', units: { weight: 'pounds', temperature: 'fahrenheit' } },
 		sessions: { idleDays: 14, maximumDays: 90 },
-		photos: { maximumMegabytes: 25, maximumMegapixels: 64 }
+		photos: { maximumMegabytes: 25, maximumMegapixels: 64 },
+		contacts: {},
+		health: { metrics: {} }
 	});
 });
 

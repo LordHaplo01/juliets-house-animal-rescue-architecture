@@ -95,6 +95,15 @@ export async function photosByDay(database: Pool, animalId: string, timeZone: st
 	return { days, removed: rows.length - visible.length, preparing: visible.some((row) => row.state === 'waiting') };
 }
 
+/** The photos that belong to one update, without removed ones. */
+export async function photosOfUpdate(database: Pool, updateId: string, timeZone: string): Promise<PhotoTile[]> {
+	const { rows } = await database.query(
+		`SELECT ${photoColumns} FROM ${photoTables} WHERE ph.update_id = $1 AND ph.removed_at IS NULL ORDER BY ph.id`,
+		[updateId]
+	);
+	return rows.map((row) => tile(row, timeZone));
+}
+
 // ---------------------------------------------------------------------------
 // Adding
 
@@ -106,6 +115,8 @@ export interface NewPhoto {
 	/** From "Adjust photo". Blank shows the whole photo. */
 	framing?: string;
 	requestKey: string;
+	/** Adds the photo to an update that is already saved. It then has the update's time. */
+	updateId?: string;
 }
 
 const captionLimit = 200;
@@ -149,15 +160,22 @@ export async function addPhoto(
 	try {
 		const saved = await transaction(database, async (tx) => {
 			await recordDocument(tx, file, person.id);
-			const update = await tx.query(
-				`INSERT INTO foster_care.care_update (animal_id, recorded_by, request_key, occurred_at)
-				 VALUES ($1, $2, $3, $4) RETURNING id`,
-				[animalId, person.id, requestKey, taken]
-			);
+			const update = photo.updateId
+				? await tx.query(
+						`SELECT id, occurred_at AS "occurredAt" FROM foster_care.care_update
+						 WHERE id = $1 AND animal_id = $2 AND removed_at IS NULL AND moved_to IS NULL FOR UPDATE`,
+						[requireId(photo.updateId), animalId]
+					)
+				: await tx.query(
+						`INSERT INTO foster_care.care_update (animal_id, recorded_by, request_key, occurred_at)
+						 VALUES ($1, $2, $3, $4) RETURNING id, occurred_at AS "occurredAt"`,
+						[animalId, person.id, requestKey, taken]
+					);
+			if (!update.rows[0]) throw new NotFoundError();
 			const { rows } = await tx.query(
-				`INSERT INTO foster_care.update_photo (update_id, animal_id, document_id, caption) VALUES ($1, $2, $3, $4)
+				`INSERT INTO foster_care.update_photo (update_id, animal_id, document_id, caption, request_key) VALUES ($1, $2, $3, $4, $5)
 				 RETURNING id, (SELECT processing_state FROM platform.document WHERE id = $3) AS state`,
-				[update.rows[0].id, animalId, file.id, caption]
+				[update.rows[0].id, animalId, file.id, caption, photo.updateId ? requestKey : null]
 			);
 			if (framing) await saveFraming(tx, rows[0].id, framing);
 			await recordChange(tx, {
@@ -165,7 +183,7 @@ export async function addPhoto(
 				entity: 'photo',
 				entityId: rows[0].id,
 				action: 'added',
-				after: { animalId, caption, occurredAt: taken, ...(framing && { framing }) }
+				after: { animalId, caption, occurredAt: update.rows[0].occurredAt, ...(framing && { framing }) }
 			});
 			return rows[0];
 		});
@@ -181,11 +199,13 @@ export async function addPhoto(
 }
 
 const isRepeat = (problem: unknown) =>
-	problem instanceof Error && 'constraint' in problem && problem.constraint === 'care_update_request_key_key';
+	problem instanceof Error &&
+	'constraint' in problem &&
+	['care_update_request_key_key', 'update_photo_request_key_key'].includes(String(problem.constraint));
 
 async function findSaved(database: Pool, animalId: string, requestKey: string) {
 	const { rows } = await database.query(
-		`SELECT ph.id, ph.animal_id AS "animalId", d.processing_state AS state FROM ${photoTables} WHERE u.request_key = $1`,
+		`SELECT ph.id, ph.animal_id AS "animalId", d.processing_state AS state FROM ${photoTables} WHERE u.request_key = $1 OR ph.request_key = $1`,
 		[requestKey]
 	);
 	if (!rows[0]) return undefined;

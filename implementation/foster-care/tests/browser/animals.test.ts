@@ -39,11 +39,12 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await page.getByLabel('Name', { exact: true }).fill('Gray kitten');
 	await page.getByRole('button', { name: 'Add animal' }).click();
 	await expect(page.getByRole('heading', { name: 'Gray kitten' })).toBeVisible();
-	// Nothing is shown for what is blank or comes in a later piece.
-	await expect(page.getByRole('main').getByRole('heading')).toHaveCount(1);
-	await expect(page.locator('.details, .summary, .personal-line, .photos')).toHaveCount(0);
+	// Health values are "Not recorded", and nothing is shown for what comes in a later piece.
+	await expect(page.getByRole('main').getByRole('heading')).toHaveText(['Gray kitten', 'Health']);
+	await expect(page.locator('.latest-weight')).toContainText('Not recorded');
+	await expect(page.locator('.details, .summary, .personal-line, .photos, .history')).toHaveCount(0);
 	await expect(page.getByRole('main').locator('[disabled]')).toHaveCount(0);
-	await expect(page.getByText(/weight|schedule|history|ask for help/i)).toHaveCount(0);
+	await expect(page.getByText(/schedule|ask for help/i)).toHaveCount(0);
 
 	await page.getByRole('link', { name: 'Edit Gray kitten' }).click();
 	await page.getByLabel('Name', { exact: true }).fill('Pebble');
