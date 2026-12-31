@@ -4,7 +4,7 @@
 
 Solution Design
 
-Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally. Nothing is deployed.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed.
 
 Accepted decisions are recorded in these documents:
 
@@ -225,7 +225,7 @@ The preferred direction is a conversation with one responsible owner, not a form
 ### Richer Animal Pages
 
 - An AI health summary based only on recorded entries. It shows the dates of those entries and never diagnoses.
-- Photo rotation and filters
+- Photo filters
 
 ### More Channels
 
@@ -306,6 +306,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Piece 1a is complete, and piece 1b is next.
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a and 2 are built. Piece 1b, deployment, is next.
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first.
 3. Add workflow and sequence diagrams as the design is settled.

@@ -30,6 +30,8 @@ export interface Configuration {
 	database: DatabaseConfiguration;
 	signIn: SignInConfiguration;
 	settingsFile: string;
+	/** Where photos are kept. */
+	photoDirectory: string;
 }
 
 export type Environment = Record<string, string | undefined>;
@@ -49,10 +51,22 @@ export function readConfiguration(environment: Environment): Configuration {
 				clientId: read.text('OIDC_CLIENT_ID'),
 				clientSecret: read.secret('OIDC_CLIENT_SECRET_FILE')
 			},
-			settingsFile: read.text('SETTINGS_FILE')
+			settingsFile: read.text('SETTINGS_FILE'),
+			photoDirectory: read.text('PHOTO_DIRECTORY')
 		}),
 		environment
 	);
+}
+
+/**
+ * The production server refuses anything larger than BODY_SIZE_LIMIT, which is only
+ * 512 KB unless it is set. Then almost every photo would fail, so this is checked at the start.
+ */
+export function checkBodySizeLimit(environment: Environment, maximumMegabytes: number): void {
+	const [, amount, unit = ''] = /^(\d+)([KMG]?)$/i.exec(environment.BODY_SIZE_LIMIT?.trim() ?? '') ?? [];
+	const bytes = Number(amount ?? 0) * 1024 ** ' KMG'.indexOf(unit.toUpperCase() || ' ');
+	const needed = maximumMegabytes + 1;
+	if (bytes < needed * 1024 ** 2) throw new ConfigurationError([`BODY_SIZE_LIMIT must be ${needed}M or more.`]);
 }
 
 function database(read: Reader): DatabaseConfiguration {

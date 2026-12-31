@@ -1,0 +1,25 @@
+<script lang="ts">
+	import type { PhotoTile } from '#lib/server/foster-care/photos.ts';
+	import Icon from './Icon.svelte';
+	import Photo from './Photo.svelte';
+
+	let { animalId, photos }: { animalId: string; photos: PhotoTile[] } = $props();
+</script>
+
+<ul class="tiles">
+	{#each photos as item (item.id)}
+		<li>
+			<a href="/animals/{animalId}/photos/{item.id}">
+				{#if item.photo}
+					<Photo photo={item.photo} shape={1} pixels={520} described={!item.caption} />
+				{:else if item.state === 'waiting'}
+					<span class="unshown waiting"><Icon name="camera" />Preparing photo</span>
+				{:else}
+					<span class="unshown"><Icon name="alert" />Saved, but it can't be shown yet</span>
+				{/if}
+				{#if item.caption}<span class="caption">{item.caption}</span>{/if}
+				{#if item.pinned}<span class="pinned"><Icon name="pin" />Pinned</span>{/if}
+			</a>
+		</li>
+	{/each}
+</ul>

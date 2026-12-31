@@ -62,7 +62,7 @@ Expand support for day-to-day rescue operations beyond field observations.
 
 Within Volunteer Coordination, the reusable Volunteer Task Coordination capability is architecturally accepted but not complete. A Laundry-specific proof of concept has implementation source and local tests in the canonical repository; it does not implement the broader capability. Its architecture reconciliation is recorded in [ADR-004](adr/004-observation-first-business-model.md) and [ADR-006](adr/006-platform-owned-business-information.md). The [capability specification](capabilities/volunteer-task-coordination.md) includes approved closure and cancellation rules and references supporting draft diagrams for review. Full solution design remains incomplete. This status does not change delivery priority.
 
-[Foster Care](capabilities/foster-care.md) is the first slice of Foster Management. It is architecturally accepted, and the [Solution Design](solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally. Nothing is deployed. Version 1 is built for one foster's own use, in this order:
+[Foster Care](capabilities/foster-care.md) is the first slice of Foster Management. It is architecturally accepted, and the [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed. Version 1 is built for one foster's own use, in this order:
 
 1. Web experience and animal record, including care schedules and whole-litter weighing
 2. Health and Adoption Requests by email to default recipients, with the ability to add a person or a role to a Request

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { join, resolve } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { migrate, readMigrations } from '../../src/lib/server/platform/migrations.ts';
 import {
 	accounts,
@@ -44,6 +44,8 @@ export async function startTestCluster(name: string): Promise<TestCluster> {
 }
 
 export async function removeTestCluster(directory: string): Promise<void> {
+	// Real records are kept nearby, so nothing outside the tests' own folder is ever removed.
+	if (!resolve(directory).startsWith(join(root, '.local/tests') + sep)) throw new Error('This is not a test database.');
 	if (!existsSync(directory)) return;
 	if (await isRunning(directory)) await stopCluster(directory, 'immediate');
 	rmSync(directory, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });

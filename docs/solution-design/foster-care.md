@@ -8,7 +8,7 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Piece 1a, the local foundation, is built and has local automated tests. Nothing is deployed. Steps 2 to 4 each need their own approved design.
+Approved for step 1 on 2026-12-30. Pieces 1a and 2 are built and have local automated tests. Nothing is deployed. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -302,6 +302,7 @@ erDiagram
     ANIMAL ||--o{ CARE_UPDATE : has
     CARE_UPDATE ||--o{ METRIC_ENTRY : contains
     CARE_UPDATE ||--o{ UPDATE_PHOTO : contains
+    UPDATE_PHOTO ||--o| PHOTO_FRAMING : "is shown with"
     DOCUMENT ||--o| UPDATE_PHOTO : "is used by"
     DOCUMENT ||--o{ DOCUMENT_VERSION : "is displayed as"
     ANIMAL ||--o{ FOSTER_REMINDER : has
@@ -322,6 +323,8 @@ erDiagram
         uuid id PK
         text name
         text species "optional"
+        text sex "optional"
+        text markings "optional"
         date birth_date "optional"
         boolean birth_date_estimated
         timestamptz birth_date_set_at
@@ -364,6 +367,14 @@ erDiagram
         text choice "optional"
         text label_at_entry
         boolean urgent_at_entry
+    }
+    PHOTO_FRAMING {
+        uuid photo_id PK
+        integer turns
+        numeric x
+        numeric y
+        numeric width
+        numeric height
     }
     DOCUMENT {
         uuid id PK
@@ -491,6 +502,19 @@ They are upright, use a standard color profile, and are saved as WebP. If prepar
 Photos are not public files. Each request goes through the application, which checks the session. Responses use `Cache-Control: private, no-cache`, so the browser must check with the application before reusing a photo. After sign-out, the application no longer returns it.
 
 A photo is visible to every signed-in user. The adoption screen reminds the foster not to add photos that show an adopter or their home.
+
+## Adjusting a Photo
+
+"Adjust photo" lets a foster turn a photo in quarter turns, then move and zoom it inside a square. It is offered when a photo is chosen and later on any saved photo. It works by mouse, touch, or keyboard, and "Reset" returns to the whole photo.
+
+- **No file changes.** The turn and the chosen area are saved as numbers beside the photo, so they can be redone at any time. Display versions stay the same and still contain no location data.
+- **The chosen area is always shown whole,** whatever the shape of the place. Room that is left over shows more of the photo, then a soft, blurred backdrop.
+- **Nothing is cropped automatically.** Until a foster chooses an area, the whole photo is the chosen area.
+- On Home, the lead animal's name is below its photo, so it never covers the animal.
+- Opening a photo shows all of it, turned as chosen.
+- Each adjustment is recorded in the change history.
+
+The photo is placed with SVG attributes because the security policy does not allow styles written into a page. No extra package is used. The browser loads all of an animal's photos at once instead of as they are scrolled into view, so review this if a photo history becomes long.
 
 ## HEIC Photos
 
@@ -667,7 +691,7 @@ PostgreSQL's documentation advises that `pg_dump` is generally not the right cho
 
 ## Restore Test
 
-**The first real animal is not added until a restore has succeeded.** Repeat the test every three months and before a major database upgrade.
+**The first real animal is not added on the server until a restore has succeeded.** Repeat the test every three months and before a major database upgrade.
 
 1. Start an empty, isolated copy of the application and database with no connection to live services.
 2. Restore the database, photos, and settings from the backup alone.
@@ -697,7 +721,7 @@ Messages say what happened, whether anything was saved, and what to do next. The
 | Database unavailable | "Foster Care isn't available right now." | Health check fails and the operator is alerted |
 | Storage nearly full | Nothing at first | Alerts the operator early. If full, refuses photos but still saves other updates. |
 
-A cleanup job finds photo files with no database record after 24 hours, reports them, and removes them. Photos waiting to be prepared are picked up again after a restart.
+A cleanup job reports photo files that still have no database record after 24 hours. It removes only unfinished uploads and never deletes a saved photo. Photos waiting to be prepared are picked up again after a restart.
 
 ---
 
@@ -716,7 +740,7 @@ A cleanup job finds photo files with no database record after 24 hours, reports 
 
 Schedule tests must include both daylight saving changes, window boundaries, estimated and unknown ages, matching rules, backdated entries, and corrected entries.
 
-Test sign-in from the installed home screen app on an iPhone and an Android phone in piece 1b. Moving between the application and the sign-in page can behave differently there than in a browser. In piece 2, confirm on the foster's phone that photos arrive as JPEG, both from the camera and from the photo library.
+Test sign-in from the installed home screen app on an iPhone and an Android phone in piece 1b. Moving between the application and the sign-in page can behave differently there than in a browser. At the same time, confirm on the foster's phone that photos arrive as JPEG, both from the camera and from the photo library.
 
 Tests use made-up animals and photos created for testing. Real records, photos, and contact details are never used.
 
@@ -743,15 +767,29 @@ The Docker Compose repository remains the only way to deploy. The copy of the so
 
 ---
 
+## Moving the Local Record to the Server
+
+The foster began using the local copy for real animals on 2026-12-31. **Those animals, photos, and their history must move to the server in piece 1b. They are not entered again.**
+
+1. Stop the local application and save a final copy.
+2. Move the whole database with a dump and restore, so identifiers, dates, and change history stay the same. Copy the photo folder, including originals.
+3. Link the foster's real sign-in to the existing person, and remove the local test sign-in.
+4. Compare record counts and photo checksums with the local copy, and open several animals.
+5. Use only the server from then on. Keep the local copy until a server backup has been restored successfully.
+
+Until the move, the local database and photos are kept in the operator's private folder, outside the repository. Each local start saves a dated copy there and keeps the last 10. Nothing deletes local records automatically.
+
+---
+
 # Build Order
 
-Piece 1a runs only on a developer's computer. From 1b on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
+Pieces 1a and 2 were built on a developer's computer, and piece 1b then puts both on the server. After that, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
 
 | Piece | Result |
 | --- | --- |
 | 1a. Local foundation | The application runs locally with sign-in, database, settings, tests, and an empty Home. Change history is part of the database. |
-| 1b. Deployed foundation | The application is deployed at its own address and backed up, and a restore has succeeded. The foster can sign in on a phone. |
-| 2. Animals and photos | The foster can add animals and photos and see Home and a basic Animal Page. **First real use.** |
+| 2. Animals and photos | The foster can add animals and photos and see Home and a basic Animal Page. **First real use**, on the foster's own computer. |
+| 1b. Deployed foundation | The application is deployed at its own address and backed up, and a restore has succeeded. The local record is moved, and the foster can sign in on a phone. |
 | 3. Updates | Weight, health metrics, notes, history, corrections, and urgent choices |
 | 4. Weight | Chart, changes over time, and whole-litter weigh-in |
 | 5. Care status | Status changes, past animals, Remembered, and adoption details |

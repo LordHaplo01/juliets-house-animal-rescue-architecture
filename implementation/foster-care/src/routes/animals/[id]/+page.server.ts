@@ -1,0 +1,30 @@
+import { getAnimalPage } from '#lib/server/foster-care/animals.ts';
+import { describeRefusal } from '#lib/server/foster-care/photos.ts';
+import { application } from '#lib/server/platform/application.ts';
+import { FileRefusedError } from '#lib/server/platform/documents.ts';
+import type { PageServerLoad } from './$types';
+
+export const load: PageServerLoad = async ({ locals, params, url }) => {
+	const app = application();
+	return {
+		animal: await getAnimalPage(app, locals.person, params.id),
+		photoProblem: explain(url.searchParams.get('photo'), app.settings.photos.maximumMegabytes)
+	};
+};
+
+/** After adding an animal whose photo could not be saved. Only known values are shown. */
+function explain(outcome: string | null, maximumMegabytes: number): string | undefined {
+	switch (outcome) {
+		case 'too large':
+		case 'wrong type':
+		case 'empty':
+		case 'storage full':
+			return describeRefusal(new FileRefusedError(outcome), maximumMegabytes);
+		case 'date':
+			return "The photo wasn't saved, because its date needs checking. Add it again.";
+		case 'not saved':
+			return "The photo wasn't saved. Please add it again.";
+		default:
+			return undefined;
+	}
+}

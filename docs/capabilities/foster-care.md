@@ -8,7 +8,7 @@ This specification is limited to Version 1. Later ideas are kept in the [Foster 
 
 ## Status
 
-Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally. Nothing is deployed. There are no animal features yet.
+Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed. Updates, care status, and care schedules are not built yet.
 
 Foster Care is the first slice of Foster Management. The rest of Foster Management is not defined here.
 

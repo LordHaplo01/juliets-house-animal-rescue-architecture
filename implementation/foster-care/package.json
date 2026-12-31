@@ -12,6 +12,7 @@
   },
   "scripts": {
     "try": "node scripts/try.ts",
+    "try:reset": "node scripts/try-reset.ts",
     "setup": "node scripts/setup.ts",
     "db:start": "node scripts/database.ts start",
     "db:stop": "node scripts/database.ts stop",
@@ -34,6 +35,7 @@
   "dependencies": {
     "openid-client": "6.9.1",
     "pg": "8.23.1",
+    "sharp": "0.35.6",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

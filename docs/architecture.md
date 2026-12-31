@@ -211,7 +211,7 @@ Business Services are independent of the user interface and may be consumed by c
 ### Architecturally Accepted / Partially Implemented
 
 - Volunteer Task Coordination — a reusable Business Capability realized through Business Services. A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
-- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally. Nothing is deployed.
+- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed.
 
 ### Architecturally Accepted / Not Implemented
 

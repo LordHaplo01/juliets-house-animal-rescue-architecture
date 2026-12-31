@@ -6,7 +6,7 @@ This directory is part of the canonical, publicly mirrored architecture reposito
 
 The first Volunteer Task Coordination proof of concept is Laundry. Its source is in [`workflows/task-coordination/`](workflows/task-coordination/README.md), with the transactional Business Service schema and rollback smoke test in [`database/`](database/).
 
-Foster Care is in [`foster-care/`](foster-care/README.md). Piece 1a, the local foundation, is built and tested locally. Nothing is deployed. The rest of this document describes Laundry.
+Foster Care is in [`foster-care/`](foster-care/README.md). Pieces 1a and 2 are built: the local foundation, and animals and photos. One foster uses them on their own computer. Nothing is deployed. The rest of this document describes Laundry.
 
 The operational need is to reduce manual group-text coordination and make volunteer responsibility and coverage visible. Laundry is an ad hoc initial Task Type; the accepted business rules and broader scope are in the [capability specification](../docs/capabilities/volunteer-task-coordination.md) and [discovery backlog](../backlog/001-volunteer-task-coordination.md). Volunteer commitment and withdrawal require explicit confirmation. Closing/canceling a Task ends recruitment and preserves history without claiming work was completed; cancellation notification is required by the business rules but no SMS/email delivery is implemented.
 

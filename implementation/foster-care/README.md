@@ -4,7 +4,7 @@ The Foster Care web experience described in the [Solution Design](../../docs/sol
 
 ## Status
 
-Build piece 1a, the local foundation, is built and tested locally. A person can sign in, see an empty Home, and sign out. There are no animal features yet, and nothing is deployed.
+Build pieces 1a and 2 are built. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates, care status, and care schedules are not built yet, and nothing is deployed.
 
 ## Try It
 
@@ -15,12 +15,24 @@ npm run try
 ```
 
 1. Your browser opens <http://localhost:5173>. The first time takes about a minute.
-2. Select **Sign in**. You enter as Sunny Example, a made-up foster, and see an empty Home.
+2. The first time, type your rescue's name and what Foster Care should call you. The names stay in the private settings and the local database. Then select **Sign in** and add your first animal.
 3. Press Ctrl+C in PowerShell to stop everything.
 
-Run it as often as you like. It creates whatever is missing, and it never changes a private value that is already filled in. If something fails, it says what is wrong and what to do.
+Run it as often as you like. It creates whatever is missing, and it never changes a private value that is already filled in. **Your animals and photos are kept**, including after updates. If something fails, it says what is wrong and what to do.
 
 This uses a test sign-in that works only on this computer. It is not part of the production build. PostgreSQL 18 comes with the development packages, so nothing is installed as a Windows service and Docker is not used.
+
+## Your Data and Its Copies
+
+Animals and photos are in `_private/foster-care/data`, outside this repository, in the folders `database` and `photos`. They can be real records, so never delete that folder. Tests use their own database and photo folder.
+
+Each start first saves a dated copy in `_private/foster-care/backups`, outside this repository, and keeps the last 10. The copies are on the same computer and are not encrypted, so they don't protect against losing it.
+
+To go back to a copy, stop Foster Care, move the current `database` and `photos` folders out of `data`, and copy both folders from the dated copy into `data`.
+
+To change the rescue's name later, edit `name` in `_private/foster-care/settings.yaml` and start again.
+
+To delete every animal and photo, stop Foster Care and run `npm run try:reset`. It asks you to type `DELETE`, saves one more copy first, and keeps people.
 
 ## Manage People
 
@@ -60,7 +72,7 @@ npm run advisories
 
 | Command | Checks |
 | --- | --- |
-| `npm test` | Sign-in, sessions, permissions, settings, migrations, and change history |
+| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, and photos |
 | `npm run check` | Types and common accessibility mistakes |
 | `npm run build` | The production build |
 | `npm run test:browser` | The production build in Edge, at phone and desktop sizes. Run the build first. |
@@ -70,14 +82,14 @@ Tests use a temporary PostgreSQL and a small local sign-in provider. They never 
 
 ## Reset
 
-This deletes the local database, including its people and linked sign-ins, after asking you to confirm:
+This deletes the whole local database and all photos, including real ones, after you type `DELETE`. It saves a copy first:
 
 ```powershell
 npm run db:reset
 npm run try
 ```
 
-The private files are kept. To remove everything that was installed or built, stop the database, then delete `node_modules`, `build`, `.svelte-kit`, `test-results`, and `.local`.
+The private files are kept. To remove everything that was installed or built, stop the database, then delete `node_modules`, `build`, `.svelte-kit`, and `test-results`. Your animals and photos are not in this folder.
 
 ## Real Sign-In, for Later
 

@@ -1,35 +1,11 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { withClient } from '../../scripts/postgres.ts';
-import { addPerson, giveRole } from '../../src/lib/server/platform/people.ts';
-import { linkSignIn, rememberUnlinkedAccount } from '../../src/lib/server/platform/sign-in-links.ts';
-import { expect, runNode, test, type TestApplication } from './application.ts';
+import { expect, runNode, test } from './application.ts';
+import { linkedPerson, newAccount, signIn } from './people.ts';
 
-let next = 0;
-const operator = { kind: 'operator' } as const;
-
-test.beforeEach(({ app }) => {
-	app.provider.fault = undefined;
-	app.provider.deny = false;
-	app.provider.subject = `private-subject-${test.info().project.name}-${next++}`;
-});
-
-/** Adds a person whose account is already linked. */
-async function linkedPerson(app: TestApplication, name = 'Test Foster') {
-	const id = await addPerson(app.pool, { name }, operator);
-	await giveRole(app.pool, id, 'foster', operator);
-	const account = { issuer: app.provider.issuer, subject: app.provider.subject };
-	await linkSignIn(app.pool, await rememberUnlinkedAccount(app.pool, account), id, operator);
-	return id;
-}
-
-async function signIn(page: Page) {
-	await page.goto('/');
-	await page.getByRole('link', { name: 'Sign in' }).click();
-	await expect(page.getByRole('heading', { name: 'No animals yet' })).toBeVisible();
-}
+test.beforeEach(({ app }) => newAccount(app));
 
 test('a new account is refused, linked by command, signed in, and signed out', async ({ app, page }) => {
 	const name = `Private Name ${test.info().project.name}`;

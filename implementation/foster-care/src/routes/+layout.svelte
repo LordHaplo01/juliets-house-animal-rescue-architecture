@@ -7,7 +7,7 @@
 
 <a class="skip" href="#content">Skip to content</a>
 <header class="site">
-	<p class="site-name">Foster Care</p>
+	<p class="site-name"><a href="/">Foster Care</a></p>
 	<p class="organization">{data.organization}</p>
 </header>
 <main id="content" tabindex="-1">
@@ -15,4 +15,7 @@
 </main>
 <footer class="site">
 	<AppearanceChoice />
+	{#if data.signedIn}
+		<form method="POST" action="/sign-out"><button class="plain" type="submit">Sign out</button></form>
+	{/if}
 </footer>

@@ -3,7 +3,7 @@
 # Real settings are kept outside this repository. Never put real names, phone
 # numbers, email addresses, or secrets in this file.
 #
-# Later build pieces add sections for metrics, rescue rules, contacts, and photos.
+# Later build pieces add sections for metrics, rescue rules, and contacts.
 
 organization:
   # Shown at the top of every page.
@@ -16,3 +16,10 @@ sessions:
   idleDays: 14
   # Sign out after this many days, even if used every day.
   maximumDays: 90
+
+# Optional. These are the values used if this section is left out.
+photos:
+  # The largest file accepted for one photo.
+  maximumMegabytes: 25
+  # Photos with more pixels than this are kept but not shown.
+  maximumMegapixels: 64

@@ -3,7 +3,8 @@ import { connect } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { fillBlankSettings } from '../../scripts/private-files.ts';
+import { fillBlankTimeZone, fillOrganizationName, needsOrganizationName } from '../../scripts/private-files.ts';
+import { parseSettings } from '../../src/lib/server/platform/settings.ts';
 import { TestSignInProvider } from '../support/sign-in-provider.ts';
 
 /** False if the connection is refused or gets no answer. */
@@ -53,10 +54,16 @@ test('no application source uses the test provider or local scripts', () => {
 });
 
 test('fills in blank settings and keeps everything that is filled in', () => {
-	const fill = (text: string) => fillBlankSettings(text, 'Example', 'Etc/UTC');
+	const fill = (text: string) => fillOrganizationName(fillBlankTimeZone(text, 'Etc/UTC'), 'Example');
 	const blank = 'organization:\r\n  # name: ""\r\n  name: ""\r\n  timeZone:\r\nsessions:\r\n  idleDays: 14\r\n';
 	const filled = 'organization:\r\n  # name: ""\r\n  name: "Example"\r\n  timeZone: "Etc/UTC"\r\nsessions:\r\n  idleDays: 14\r\n';
 	expect(fill(blank)).toBe(filled);
-	expect(fillBlankSettings(filled, 'Other', 'Europe/Paris')).toBe(filled);
+	expect(fillOrganizationName(fillBlankTimeZone(filled, 'Europe/Paris'), 'Other')).toBe(filled);
+	expect([blank, filled].map(needsOrganizationName)).toEqual([true, false]);
+	// The made-up name from earlier versions is asked about. Any characters in the answer are safe.
+	for (const earlier of ['"Example Animal Rescue"', 'Example Animal Rescue']) {
+		const text = fillOrganizationName(`organization:\r\n  name: ${earlier}\r\n  timeZone: Etc/UTC\r\nsessions: { idleDays: 1, maximumDays: 2 }\r\n`, 'Paws "$&" \\ #1: Äpfel');
+		expect(parseSettings(text).organization.name).toBe('Paws "$&" \\ #1: Äpfel');
+	}
 	expect(fill('organization:\n  name: Real Name\n  timeZone: ""\n')).toBe('organization:\n  name: Real Name\n  timeZone: "Etc/UTC"\n');
 });

@@ -14,5 +14,7 @@ export const variables = defineEnvVars({
 	OIDC_ISSUER: { schema: checkedAtStart, description: 'The sign-in provider, exactly as it names itself' },
 	OIDC_CLIENT_ID: { schema: checkedAtStart },
 	OIDC_CLIENT_SECRET_FILE: { schema: checkedAtStart, description: 'A file that holds the client secret' },
-	SETTINGS_FILE: { schema: checkedAtStart, description: 'The private settings file' }
+	SETTINGS_FILE: { schema: checkedAtStart, description: 'The private settings file' },
+	PHOTO_DIRECTORY: { schema: checkedAtStart, description: 'The folder that holds photos' },
+	BODY_SIZE_LIMIT: { schema: checkedAtStart, description: 'The largest request, such as 26M. Read by the production server' }
 });

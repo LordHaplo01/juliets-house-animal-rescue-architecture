@@ -3,7 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import type { ClientConfig, Pool } from 'pg';
-import { startCluster, stopCluster } from '../../scripts/postgres.ts';
+import { connection, startCluster, stopCluster } from '../../scripts/postgres.ts';
 import { openDatabase } from '../../src/lib/server/platform/database.ts';
 import { TestSignInProvider } from '../support/sign-in-provider.ts';
 import { createTestDatabase, freePort, removeTestCluster, startTestCluster } from '../support/temporary-cluster.ts';
@@ -18,6 +18,8 @@ export interface TestApplication {
 	pool: Pool;
 	/** The migration account's connection. */
 	migration: ClientConfig;
+	/** The database administrator's connection, for clearing data between tests. */
+	administrator: ClientConfig;
 	/** Everything the application has written to its log. */
 	log(): string;
 	/** Runs an operator command, typing the given answers. */
@@ -58,7 +60,9 @@ export const test = base.extend<object, { app: TestApplication }>({
 					OIDC_ISSUER: provider.issuer,
 					OIDC_CLIENT_ID: provider.clientId,
 					OIDC_CLIENT_SECRET_FILE: join(files, 'secret'),
-					SETTINGS_FILE: join(files, 'settings.yaml')
+					SETTINGS_FILE: join(files, 'settings.yaml'),
+					PHOTO_DIRECTORY: join(files, 'photos'),
+					BODY_SIZE_LIMIT: '26M'
 				};
 				let output = '';
 				server = spawn(process.execPath, ['build'], { cwd: root, env: environment });
@@ -73,6 +77,7 @@ export const test = base.extend<object, { app: TestApplication }>({
 					environment,
 					pool,
 					migration,
+					administrator: connection(cluster, 'postgres', cluster.adminPassword, name),
 					log: () => output,
 					command: (command, answers) => runNode(['scripts/manage.ts', command], environment, answers),
 					stopDatabase: () => stopCluster(cluster.directory, 'immediate'),

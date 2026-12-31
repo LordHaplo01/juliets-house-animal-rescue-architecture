@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
-import { ConfigurationError, readConfiguration } from '../../src/lib/server/platform/configuration.ts';
+import { checkBodySizeLimit, ConfigurationError, readConfiguration } from '../../src/lib/server/platform/configuration.ts';
 import { loadSettings, parseSettings } from '../../src/lib/server/platform/settings.ts';
 import { findContactDetails } from '../support/example-check.ts';
 
@@ -23,7 +23,8 @@ const valid = {
 	OIDC_ISSUER: 'https://sign-in.example/application/o/foster-care/',
 	OIDC_CLIENT_ID: 'client',
 	OIDC_CLIENT_SECRET_FILE: file('secret', '\uFEFFprivate-secret\n'),
-	SETTINGS_FILE: 'settings.yaml'
+	SETTINGS_FILE: 'settings.yaml',
+	PHOTO_DIRECTORY: 'photos'
 };
 
 function problems(work: () => unknown): string {
@@ -82,7 +83,8 @@ ${changes}`;
 test('accepts valid settings', () => {
 	expect(parseSettings(settings(''))).toEqual({
 		organization: { name: 'Test Rescue', timeZone: 'Europe/Paris' },
-		sessions: { idleDays: 14, maximumDays: 90 }
+		sessions: { idleDays: 14, maximumDays: 90 },
+		photos: { maximumMegabytes: 25, maximumMegapixels: 64 }
 	});
 });
 
@@ -120,4 +122,18 @@ test('the example check notices real-looking contact details', () => {
 		expect(findContactDetails(text)).toHaveLength(1);
 	}
 	expect(findContactDetails('phone: "phone number here"\nidleDays: 14\nmaximumDays: 90')).toEqual([]);
+});
+
+test('the production server must accept a request as large as a photo', () => {
+	for (const value of [undefined, '', '512K', '25M', 'Infinity', 'lots']) {
+		expect(problems(() => checkBodySizeLimit({ BODY_SIZE_LIMIT: value }, 25))).toBe('BODY_SIZE_LIMIT must be 26M or more.');
+	}
+	for (const value of ['26M', '26m', '1G', '27262976']) checkBodySizeLimit({ BODY_SIZE_LIMIT: value }, 25);
+});
+
+test('photo limits are optional, so an earlier settings file still works', () => {
+	const before = 'organization: { name: Test Rescue, timeZone: Etc/UTC }\nsessions: { idleDays: 14, maximumDays: 90 }\n';
+	expect(parseSettings(before).photos).toEqual({ maximumMegabytes: 25, maximumMegapixels: 64 });
+	expect(parseSettings(`${before}photos: { maximumMegabytes: 10 }`).photos).toEqual({ maximumMegabytes: 10, maximumMegapixels: 64 });
+	expect(problems(() => parseSettings(`${before}photos: { maximumMegabytes: 5000 }`))).toBe('photos.maximumMegabytes is too large.');
 });

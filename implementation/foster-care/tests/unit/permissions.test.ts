@@ -1,22 +1,34 @@
 import { expect, test } from 'vitest';
-import { getHome } from '../../src/lib/server/foster-care/home.ts';
-import { can, NotAllowedError } from '../../src/lib/server/foster-care/permissions.ts';
+import { type Action, can, requirePermission, NotAllowedError } from '../../src/lib/server/foster-care/permissions.ts';
 import { type Role, roles } from '../../src/lib/server/platform/people.ts';
 
-const person = (held: Role[]) => ({ id: 'id', name: 'Test Person', roles: held });
+const person = (held: Role[]) => ({ id: 'me', name: 'Test Person', roles: held });
+const mine = { fosterId: 'me' };
+const theirs = { fosterId: 'someone else' };
+const actions: Action[] = ['view records', 'add animal', 'choose foster', 'change animal', 'change photos'];
 
-test('everyone who is signed in can view, with any role or none', () => {
-	for (const held of [[], ...roles.map((role) => [role]), [...roles]]) {
-		expect(can(person(held), 'view records')).toBe(true);
-		expect(getHome(person(held))).toEqual({ personName: 'Test Person' });
-	}
+/** The permission table in the Solution Design, for the actions that exist so far. */
+test.each([
+	['the animal’s foster', ['foster'], mine, ['view records', 'add animal', 'change animal', 'change photos']],
+	['another foster', ['foster'], theirs, ['view records', 'add animal']],
+	['the Health Director', ['health_director'], theirs, ['view records', 'change animal', 'change photos']],
+	['an Administrator', ['administrator'], theirs, actions],
+	['someone without a role', [], theirs, ['view records']],
+	['an assigned person who is no longer a foster', [], mine, ['view records']],
+	['someone with every role', [...roles], theirs, actions]
+] as [string, Role[], typeof mine, Action[]][])('%s can do only what the design allows', (_, held, animal, allowed) => {
+	expect(actions.filter((action) => can(person(held), action, animal))).toEqual(allowed);
 });
 
 test('someone who is not signed in can do nothing', () => {
-	expect(can(null, 'view records')).toBe(false);
-	expect(() => getHome(null)).toThrow(NotAllowedError);
+	for (const action of actions) {
+		expect(can(null, action, mine)).toBe(false);
+		expect(() => requirePermission(null, action, mine)).toThrow(NotAllowedError);
+	}
 });
 
-test('an action that is not listed is refused', () => {
-	expect(can(person([...roles]), 'something new' as never)).toBe(false);
+test('a change needs to know whose animal it is, and an unknown action is refused', () => {
+	expect(can(person(['foster']), 'change animal')).toBe(false);
+	expect(can(person(['foster']), 'change photos', { fosterId: null })).toBe(false);
+	expect(can(person([...roles]), 'something new' as never, mine)).toBe(false);
 });

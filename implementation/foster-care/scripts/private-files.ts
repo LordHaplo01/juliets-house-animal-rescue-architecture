@@ -45,16 +45,25 @@ export function createPrivateFiles(): { file: string; created: boolean }[] {
 	});
 }
 
-/** Fills in a blank organization name and time zone. Anything already filled in is kept. */
-export function fillBlankSettings(contents: string, name: string, timeZone: string): string {
-	return contents
-		.replace(/^([ \t]+name:)[ \t]*(?:""|'')?[ \t]*(?=\r?$)/m, `$1 "${name}"`)
-		.replace(/^([ \t]+timeZone:)[ \t]*(?:""|'')?[ \t]*(?=\r?$)/m, `$1 "${timeZone}"`);
+// Blank, or the made-up name that earlier versions filled in
+const unnamed = /^([ \t]+name:)[ \t]*(?:""|''|(["']?)Example Animal Rescue\2)?[ \t]*(?=\r?$)/m;
+
+export const needsOrganizationName = (contents: string) => unnamed.test(contents);
+
+/** Fills in the organization's name. A name that someone chose is kept. */
+export const fillOrganizationName = (contents: string, name: string) =>
+	contents.replace(unnamed, (_, setting) => `${setting} ${JSON.stringify(name)}`);
+
+/** Fills in a blank time zone. Anything already filled in is kept. */
+export function fillBlankTimeZone(contents: string, timeZone: string): string {
+	return contents.replace(/^([ \t]+timeZone:)[ \t]*(?:""|'')?[ \t]*(?=\r?$)/m, `$1 "${timeZone}"`);
 }
 
-export function fillBlankSettingsFile(name: string, timeZone: string): void {
+/** Asks for the organization's name if nobody has given it yet, and fills in the time zone. */
+export async function completeSettingsFile(askName: () => Promise<string>, timeZone: string): Promise<void> {
 	const file = join(privateDirectory, 'settings.yaml');
 	const before = readFileSync(file, 'utf8');
-	const after = fillBlankSettings(before, name, timeZone);
+	let after = fillBlankTimeZone(before, timeZone);
+	if (needsOrganizationName(after)) after = fillOrganizationName(after, await askName());
 	if (after !== before) writeFileSync(file, after);
 }

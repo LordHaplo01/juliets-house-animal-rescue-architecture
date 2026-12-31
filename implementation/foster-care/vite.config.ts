@@ -17,7 +17,8 @@ export default defineConfig({
 					// One exception, by hash: SvelteKit's hidden announcer, which tells screen
 					// readers that the page changed. Without its style, the text becomes visible.
 					'style-src-attr': ['unsafe-hashes', 'sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo='],
-					'img-src': ['self'],
+					// blob: is a photo the person just chose, shown before it is sent.
+					'img-src': ['self', 'blob:'],
 					'connect-src': ['self'],
 					'form-action': ['self'],
 					'frame-ancestors': ['none'],

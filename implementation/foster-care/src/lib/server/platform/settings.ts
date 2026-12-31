@@ -19,7 +19,14 @@ const settingsSchema = z.strictObject({
 			idleDays: z.int().min(1).max(365),
 			maximumDays: z.int().min(1).max(365)
 		})
-		.refine((sessions) => sessions.idleDays <= sessions.maximumDays, 'idleDays must not be more than maximumDays.')
+		.refine((sessions) => sessions.idleDays <= sessions.maximumDays, 'idleDays must not be more than maximumDays.'),
+	// Optional, so a settings file from before photos still works.
+	photos: z
+		.strictObject({
+			maximumMegabytes: z.int().min(1).max(100).default(25),
+			maximumMegapixels: z.int().min(1).max(200).default(64)
+		})
+		.prefault({})
 });
 
 export type Settings = z.infer<typeof settingsSchema>;
@@ -101,7 +108,8 @@ export async function recordSettingsChange(pool: Pool, loaded: LoadedSettings): 
 			after: {
 				fingerprint: loaded.fingerprint,
 				organization: loaded.settings.organization,
-				sessions: loaded.settings.sessions
+				sessions: loaded.settings.sessions,
+				photos: loaded.settings.photos
 			}
 		});
 		return true;

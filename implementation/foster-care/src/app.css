@@ -15,7 +15,8 @@
 	--sun: light-dark(#f3c77d, #a87a35);
 
 	--space: 1rem;
-	--radius: 1.25rem;
+	--radius: 1.5rem;
+	--shadow: 0 1px 2px rgb(60 35 15 / 0.08), 0 10px 28px rgb(60 35 15 / 0.1);
 
 	font-family: ui-rounded, 'Hiragino Maru Gothic ProN', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
 	font-size: 106.25%;
@@ -48,7 +49,7 @@ body {
 	display: flex;
 	flex-direction: column;
 	min-height: 100dvh;
-	max-width: 44rem;
+	max-width: 66rem;
 	margin: 0 auto;
 	padding: max(var(--space), env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
 		max(var(--space), env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
@@ -88,7 +89,7 @@ a {
 
 main {
 	flex: 1;
-	padding: 1.5rem 0 2.5rem;
+	padding: 0.75rem 0 2.5rem;
 }
 
 main:focus {
@@ -114,14 +115,17 @@ header.site {
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 0 1rem;
-	padding-bottom: 0.75rem;
-	border-bottom: 1px solid var(--border);
 }
 
 .site-name {
 	font-size: 1.1rem;
 	font-weight: 700;
-	color: var(--accent);
+}
+
+.site-name a {
+	display: inline-block;
+	padding: 0.4rem 0;
+	text-decoration: none;
 }
 
 .organization {
@@ -131,6 +135,9 @@ header.site {
 
 .welcome,
 .notice {
+	width: 100%;
+	max-width: 40rem;
+	margin-inline: auto;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -233,12 +240,12 @@ button.quiet:hover {
 	background: var(--surface);
 }
 
-.sign-out {
-	margin-top: 1.5rem;
-	text-align: center;
-}
-
 footer.site {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: space-between;
+	gap: 0 1.5rem;
 	padding-top: 1rem;
 	border-top: 1px solid var(--border);
 }
@@ -274,4 +281,943 @@ footer.site {
 	height: 1.15rem;
 	margin: 0;
 	accent-color: var(--accent);
+}
+
+/* Shared pieces */
+
+html {
+	/* Keeps the focused item clear of the button at the bottom. */
+	scroll-padding-bottom: 6rem;
+}
+
+h3 {
+	margin: 1.5rem 0 0.6rem;
+	font-size: 1rem;
+	font-weight: 650;
+	color: var(--text-soft);
+}
+
+.hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.soft {
+	color: var(--text-soft);
+}
+
+.narrow {
+	max-width: 36rem;
+	margin: 0 auto;
+}
+
+.icon {
+	flex: none;
+	width: 1.35em;
+	height: 1.35em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.with-icon,
+.crumb a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.crumb a {
+	min-height: 2.75rem;
+	margin-left: -0.35rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.button,
+button {
+	gap: 0.5rem;
+}
+
+.button.quiet {
+	background: transparent;
+	border-color: var(--control-border);
+	color: var(--text);
+}
+
+.button.quiet:hover {
+	background: var(--surface);
+}
+
+.button.compact {
+	flex: none;
+	min-height: 2.75rem;
+	padding: 0.35rem 1.1rem 0.35rem 0.85rem;
+}
+
+button:disabled {
+	opacity: 0.65;
+	cursor: default;
+}
+
+button.plain {
+	min-height: 2.75rem;
+	padding: 0 0.25rem;
+	background: none;
+	color: var(--accent);
+	font-weight: 600;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
+.round {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	width: 2.9rem;
+	height: 2.9rem;
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--accent);
+	box-shadow: var(--shadow);
+}
+
+.title-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.photo {
+	display: block;
+	width: 100%;
+	height: auto;
+	background: var(--border);
+}
+
+/* Fills the room beside a photo that doesn't have the shape of its place. Sizes are parts of 100. */
+.photo .backdrop {
+	filter: blur(4px);
+	opacity: 0.75;
+}
+
+.no-photo .wall {
+	fill: light-dark(#f3e4cf, #3a2f26);
+}
+
+.no-photo .paw {
+	fill: light-dark(#dcbf9b, #5e4c3d);
+}
+
+/* Always within reach of a thumb, whatever the length of the page */
+.reach {
+	position: sticky;
+	bottom: max(1rem, env(safe-area-inset-bottom));
+	z-index: 1;
+	display: flex;
+	justify-content: center;
+	margin-top: 1.75rem;
+	pointer-events: none;
+}
+
+.reach > * {
+	min-height: 3.4rem;
+	padding-inline: 2.25rem;
+	box-shadow: 0 0 0 4px var(--background), 0 8px 24px rgb(40 20 8 / 0.3);
+	pointer-events: auto;
+}
+
+.problem {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.6rem;
+	margin: 1rem 0;
+	padding: 0.85rem 1rem;
+	background: light-dark(#fdeae3, #43261b);
+	border: 1px solid var(--accent);
+	border-radius: 1rem;
+}
+
+/* Home */
+
+.greeting {
+	font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.6rem);
+}
+
+.lead {
+	position: relative;
+	margin-top: 1rem;
+}
+
+.lead-link {
+	position: relative;
+	display: block;
+	overflow: hidden;
+	border-radius: var(--radius);
+	background: var(--surface);
+	box-shadow: var(--shadow);
+	color: var(--text);
+	text-decoration: none;
+}
+
+.lead .on-phone {
+	aspect-ratio: 0.87;
+}
+
+.lead .on-computer {
+	display: none;
+	aspect-ratio: 2;
+}
+
+.lead-words {
+	display: flex;
+	flex-direction: column;
+	/* Below the photo, so it never covers the animal */
+	padding: 0.9rem 5.5rem 1.1rem 1.35rem;
+}
+
+.lead-words strong {
+	font-size: clamp(1.9rem, 1.5rem + 2vw, 2.8rem);
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+	overflow-wrap: anywhere;
+}
+
+.lead .round {
+	right: 1.1rem;
+	bottom: 1.1rem;
+	width: 3.25rem;
+	height: 3.25rem;
+}
+
+.animals {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+	gap: 1.4rem 1rem;
+	margin: 1.4rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.animal {
+	position: relative;
+}
+
+.animal-link {
+	display: flex;
+	flex-direction: column;
+	border-radius: 1.1rem;
+	color: var(--text);
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+.animal-link .photo {
+	aspect-ratio: 1;
+	margin-bottom: 0.6rem;
+	border-radius: 1.1rem;
+	box-shadow: var(--shadow);
+}
+
+.animal-link strong {
+	font-size: 1.12rem;
+	overflow-wrap: anywhere;
+}
+
+.animal-link .soft {
+	font-size: 0.92rem;
+}
+
+/* On top of the photo, which is as tall as the card is wide */
+.animal .round {
+	top: 0.5rem;
+	right: 0.5rem;
+}
+
+.animal-link:hover strong,
+.lead-link:hover strong {
+	text-decoration: underline;
+	text-decoration-thickness: 2px;
+	text-underline-offset: 0.15em;
+}
+
+.others {
+	margin-top: 2.5rem;
+}
+
+/* Animal Page */
+
+.portrait .photo {
+	width: auto;
+	max-width: 100%;
+	max-height: 80vh;
+	margin: 0 auto;
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+}
+
+.portrait .no-photo {
+	aspect-ratio: 4 / 3;
+}
+
+.portrait a {
+	display: block;
+	border-radius: var(--radius);
+}
+
+.identity {
+	margin-top: 1.25rem;
+}
+
+.identity h1 {
+	font-size: clamp(2.1rem, 1.7rem + 2vw, 3rem);
+}
+
+.summary {
+	margin-top: 0.15rem;
+	font-size: 1.1rem;
+	color: var(--text-soft);
+}
+
+.personal-line {
+	margin-top: 0.8rem;
+	font-size: 1.25rem;
+	line-height: 1.4;
+	color: var(--accent);
+}
+
+.details {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.9rem 2rem;
+	margin: 1.25rem 0 0;
+}
+
+.details dt {
+	font-size: 0.88rem;
+	color: var(--text-soft);
+}
+
+.details dd {
+	margin: 0;
+	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+
+.mates {
+	margin-top: 1.5rem;
+}
+
+.mates h2 {
+	font-size: 0.88rem;
+	font-weight: 400;
+	letter-spacing: 0;
+	color: var(--text-soft);
+}
+
+.mates ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin: 0.6rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.mates a {
+	display: block;
+	width: 4.5rem;
+	color: var(--text);
+	font-size: 0.95rem;
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: center;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.mates .photo {
+	aspect-ratio: 1;
+	margin-bottom: 0.35rem;
+	border-radius: 0.9rem;
+}
+
+.photos {
+	margin-top: 2.25rem;
+}
+
+/* Days with one or two photos share a row. Tiles are the same width everywhere. */
+.photos,
+.photos-alone {
+	container-type: inline-size;
+	--across: 2;
+}
+
+.days {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 1rem;
+}
+
+.tiles li {
+	width: calc((100cqi - (var(--across) - 1) * 1rem) / var(--across));
+}
+
+.tiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.photos-alone {
+	margin-top: 1.25rem;
+}
+
+.tiles a {
+	position: relative;
+	display: block;
+	border-radius: 1rem;
+	color: var(--text);
+	font-size: 0.95rem;
+	line-height: 1.35;
+	text-decoration: none;
+}
+
+.tiles .photo,
+.tiles .unshown {
+	aspect-ratio: 1;
+	border-radius: 1rem;
+}
+
+.caption {
+	display: block;
+	padding: 0.45rem 0.2rem 0;
+	overflow-wrap: anywhere;
+}
+
+.pinned {
+	position: absolute;
+	top: 0.5rem;
+	left: 0.5rem;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.15rem 0.6rem 0.15rem 0.4rem;
+	border-radius: 999px;
+	background: var(--surface);
+	font-size: 0.82rem;
+	font-weight: 600;
+}
+
+.unshown {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 1rem;
+	background: var(--surface);
+	border: 1px dashed var(--control-border);
+	color: var(--text-soft);
+	text-align: center;
+}
+
+.removed-link {
+	margin-top: 1.5rem;
+}
+
+.removed-link a {
+	display: inline-block;
+	padding: 0.5rem 0;
+	color: var(--text-soft);
+}
+
+/* One photo */
+
+.viewer figure {
+	margin: 0.25rem 0 0;
+}
+
+.viewer .photo {
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	max-height: 76vh;
+	margin: 0 auto;
+	border-radius: var(--radius);
+}
+
+.viewer .unshown {
+	min-height: 14rem;
+	border-radius: var(--radius);
+}
+
+.viewer .removed .photo {
+	opacity: 0.55;
+}
+
+.viewer figcaption {
+	margin-top: 1rem;
+	text-align: center;
+}
+
+.caption-large {
+	font-size: 1.25rem;
+}
+
+.neighbors {
+	display: flex;
+	justify-content: space-between;
+	margin-top: 0.5rem;
+}
+
+.neighbors a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	min-height: 2.75rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-top: 1.5rem;
+}
+
+.viewer .actions {
+	justify-content: center;
+}
+
+/* Forms */
+
+.form {
+	margin-top: 1.25rem;
+}
+
+.field {
+	display: block;
+	min-width: 0;
+	margin: 0 0 1.35rem;
+	padding: 0;
+	border: 0;
+}
+
+.field > label,
+.field > legend,
+.when-new > label,
+label.field {
+	font-weight: 650;
+}
+
+.field :is(input:not([type='radio'], [type='file']), select),
+label.field input {
+	display: block;
+	width: 100%;
+	min-height: 3.1rem;
+	margin-top: 0.35rem;
+	padding: 0.55rem 1rem;
+	background: var(--surface);
+	border: 1px solid var(--control-border);
+	border-radius: 0.9rem;
+	color: var(--text);
+	font: inherit;
+	font-weight: 400;
+}
+
+.field ::placeholder {
+	color: var(--text-soft);
+	opacity: 1;
+}
+
+.field [aria-invalid] {
+	border: 2px solid var(--accent) !important;
+}
+
+.field.small {
+	margin: 0 0 0.7rem;
+	font-size: 0.95rem;
+}
+
+.field.small input {
+	min-height: 2.75rem;
+	padding: 0.35rem 0.8rem;
+}
+
+.hint {
+	margin-top: 0.35rem;
+	font-size: 0.92rem;
+	color: var(--text-soft);
+}
+
+.field-problem {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.35rem;
+	margin-top: 0.4rem;
+	color: var(--accent);
+	font-weight: 600;
+}
+
+.pair {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 1rem;
+}
+
+.choices {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.45rem;
+}
+
+.choice {
+	position: relative;
+	cursor: pointer;
+}
+
+.choice input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.choice span {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0 1.1rem;
+	border: 1px solid var(--control-border);
+	border-radius: 999px;
+	background: var(--surface);
+}
+
+.choice :checked + span {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-text);
+	font-weight: 650;
+}
+
+.choice :focus-visible + span {
+	outline: 3px solid var(--accent);
+	outline-offset: 3px;
+}
+
+.when-estimated,
+.when-exact,
+.when-new {
+	display: none;
+	margin-top: 0.75rem;
+}
+
+.birth:has([value='estimated']:checked) .when-estimated,
+.birth:has([value='exact']:checked) .when-exact,
+.litter:has(option[value='new']:checked) .when-new {
+	display: block;
+}
+
+.age {
+	display: grid;
+	grid-template-columns: 6rem 1fr;
+	gap: 0.75rem;
+}
+
+/* The file field covers its label, so all of it can be tapped and focused. */
+.photo-choice,
+.source {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	overflow: hidden;
+	background: light-dark(#f6e8d5, #33291f);
+	border: 2px dashed var(--control-border);
+	border-radius: var(--radius);
+	cursor: pointer;
+}
+
+.photo-choice > .icon,
+.source > .icon {
+	width: 2.4rem;
+	height: 2.4rem;
+	color: var(--accent);
+}
+
+:is(.photo-choice, .source) input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+
+:is(.photo-choice, .source):focus-within {
+	outline: 3px solid var(--accent);
+	outline-offset: 3px;
+}
+
+.photo-choice {
+	min-height: 11rem;
+	margin-bottom: 0.8rem;
+}
+
+.photo-choice small {
+	color: var(--text-soft);
+	font-weight: 400;
+}
+
+.photo-choice.chosen {
+	border: 0;
+}
+
+.photo-choice :is(img, .photo) {
+	display: block;
+	width: 100%;
+	max-height: 24rem;
+	object-fit: contain;
+}
+
+.pill {
+	position: absolute;
+	right: 0.8rem;
+	bottom: 0.8rem;
+	padding: 0.35rem 1rem;
+	border-radius: 999px;
+	background: var(--surface);
+}
+
+.sources {
+	display: grid;
+	gap: 1rem;
+	margin-top: 1.25rem;
+}
+
+.source {
+	min-height: 10rem;
+	font-weight: 650;
+}
+
+.sources.more .source {
+	flex-direction: row;
+	min-height: 3.5rem;
+}
+
+.sources.more .icon {
+	width: 1.6rem;
+	height: 1.6rem;
+}
+
+.source.off {
+	opacity: 0.6;
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.source.take {
+		display: none;
+	}
+}
+
+.chosen:is(ul) {
+	margin: 1.25rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.chosen li {
+	display: grid;
+	grid-template-columns: 7.5rem minmax(0, 1fr);
+	gap: 1rem;
+	align-items: start;
+	margin-bottom: 1rem;
+	padding: 0.8rem;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+}
+
+.chosen li > :is(img, .photo) {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1;
+	border-radius: 0.9rem;
+	object-fit: contain;
+}
+
+button.adjust {
+	min-height: 2.75rem;
+	margin-bottom: 0.7rem;
+	padding: 0.35rem 1.1rem 0.35rem 0.85rem;
+}
+
+/* Adjust photo */
+
+.adjuster {
+	width: min(32rem, 100vw - 1rem);
+	max-width: none;
+	max-height: calc(100dvh - 1rem);
+	padding: 1.1rem 1.25rem 0;
+	/* Keeps the focused control clear of the buttons at the bottom. */
+	scroll-padding-bottom: 6rem;
+	background: var(--background);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	color: var(--text);
+}
+
+.adjuster .actions {
+	position: sticky;
+	bottom: 0;
+	margin-top: 0.75rem;
+	padding: 0.6rem 0 1.1rem;
+	background: var(--background);
+}
+
+.adjuster::backdrop {
+	background: rgb(20 10 4 / 0.6);
+}
+
+.stage {
+	width: min(100%, 44dvh);
+	margin: 0.75rem auto;
+	border-radius: 1rem;
+	overflow: hidden;
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.stage:active {
+	cursor: grabbing;
+}
+
+.stage .photo {
+	pointer-events: none;
+}
+
+.zoom {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	min-height: 2.75rem;
+	font-weight: 650;
+}
+
+.zoom input {
+	flex: 1;
+	min-width: 0;
+	height: 2.75rem;
+	accent-color: var(--accent);
+}
+
+.tools,
+.tools > div {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.tools > div {
+	flex-wrap: nowrap;
+	gap: 0.25rem;
+}
+
+button.tool {
+	width: 2.75rem;
+	min-height: 2.75rem;
+	padding: 0;
+}
+
+.examples {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 0.9rem;
+}
+
+.examples .photo {
+	width: auto;
+	height: 5.5rem;
+	border-radius: 0.6rem;
+}
+
+@media (max-width: 24rem) {
+	.pair,
+	.chosen li {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (min-width: 34rem) {
+	.lead .on-phone {
+		display: none;
+	}
+
+	.lead .on-computer {
+		display: block;
+	}
+}
+
+@media (min-width: 48rem) {
+	.photos,
+	.photos-alone {
+		--across: 4;
+	}
+
+	.animals {
+		grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+	}
+
+	.profile {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 2.25rem;
+		align-items: start;
+	}
+
+	.identity {
+		margin-top: 0.5rem;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.waiting .icon {
+		animation: waiting 1.4s ease-in-out infinite alternate;
+	}
+
+	:is(.lead-link, .animal-link, .portrait a, .tiles a) .photo {
+		transition: filter 0.2s;
+	}
+
+	:is(.lead-link, .animal-link, .portrait a, .tiles a):hover .photo {
+		filter: brightness(1.05);
+	}
+}
+
+@keyframes waiting {
+	from {
+		opacity: 0.35;
+	}
 }

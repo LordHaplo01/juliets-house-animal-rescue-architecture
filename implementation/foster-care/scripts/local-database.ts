@@ -1,8 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Client } from 'pg';
 import { migrate, readMigrations } from '../src/lib/server/platform/migrations.ts';
-import { appDirectory, CommandError, privateDirectory } from './environment.ts';
+import { saveCopy } from './backup.ts';
+import { CommandError, privateDirectory } from './environment.ts';
 import {
 	accounts,
 	type Cluster,
@@ -17,7 +19,9 @@ import {
 	withClient
 } from './postgres.ts';
 
-export const directory = join(appDirectory, '.local/database');
+/** A foster's real records. They are outside this repository, so nothing done to the code can remove them. */
+export const directory = join(privateDirectory, 'data/database');
+export const photoDirectory = join(privateDirectory, 'data/photos');
 
 function password(name: 'admin' | 'migration' | 'app', create: boolean): string {
 	const file = join(privateDirectory, 'secrets', `database_${name}_password`);
@@ -71,4 +75,43 @@ export async function stop(): Promise<void> {
 	if (!(await isRunning(directory))) return console.log('PostgreSQL is not running.');
 	await stopCluster(directory);
 	console.log('PostgreSQL is stopped.');
+}
+
+export const clusterIsRunning = () => isRunning(directory);
+
+/** Saves a dated copy outside this repository and keeps the last ten. Stops PostgreSQL first if it was left running. */
+export async function saveLocalCopy(): Promise<string | undefined> {
+	if (!clusterExists(directory)) return undefined;
+	if (await isRunning(directory)) await stopCluster(directory);
+	return saveCopy({ database: directory, photos: photoDirectory }, join(privateDirectory, 'backups'));
+}
+
+/** The application account can't change a name, so this uses the migration account. */
+export async function renamePerson(id: string, name: string): Promise<void> {
+	const passwords = readPasswords();
+	await withClient(connection(cluster(passwords.admin), accounts.migration, passwords.migration), (client) =>
+		client.query(
+			`WITH earlier AS (SELECT name FROM platform.person WHERE id = $1),
+				renamed AS (UPDATE platform.person SET name = $2 WHERE id = $1 RETURNING id)
+			 INSERT INTO platform.change_event (actor_kind, entity, entity_id, action, before, after)
+			 SELECT 'operator', 'person', renamed.id::text, 'renamed', jsonb_build_object('name', earlier.name), jsonb_build_object('name', $2::text)
+			 FROM renamed, earlier`,
+			[id, name]
+		)
+	);
+}
+
+/** Empties every table that belongs to an animal. Only the local administrator account can do this. */
+export async function clearAnimals(): Promise<void> {
+	const passwords = readPasswords();
+	await withClient(connection(cluster(passwords.admin), 'postgres', passwords.admin), (client) => clearAnimalTables(client));
+}
+
+export async function clearAnimalTables(client: Client): Promise<void> {
+	await client.query(`BEGIN;
+		TRUNCATE foster_care.foster_profile, foster_care.photo_framing, foster_care.update_photo, foster_care.care_update,
+			foster_care.foster_assignment, foster_care.litter,
+			platform.document_version, platform.document, platform.animal;
+		DELETE FROM platform.change_event WHERE entity IN ('animal', 'litter', 'photo', 'made-up animals');
+		COMMIT;`);
 }

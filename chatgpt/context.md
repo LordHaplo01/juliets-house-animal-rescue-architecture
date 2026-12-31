@@ -28,7 +28,7 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 
 ## Architecturally Accepted / Partially Implemented
 
-- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally in [`implementation/foster-care/`](../implementation/foster-care/README.md). It has sign-in and an empty home page, but no animal features. Nothing is deployed.
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a and 2 are built in [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, and photo adjustment. One foster uses them on their own computer. Updates, care status, and care schedules are not built yet. Nothing is deployed.
 - Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), and [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md).
 
 ## Not Implemented

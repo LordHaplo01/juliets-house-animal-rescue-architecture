@@ -1,6 +1,9 @@
 import { error, redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
+import { dev } from '$app/env';
 import * as environment from '$app/env/private';
+import { NotAllowedError } from '#lib/server/foster-care/permissions.ts';
+import { NotFoundError } from '#lib/server/foster-care/problems.ts';
 import { application, startApplication, stopApplication } from '#lib/server/platform/application.ts';
 import { ConfigurationError } from '#lib/server/platform/configuration.ts';
 import { isDatabaseUnavailable } from '#lib/server/platform/database.ts';
@@ -10,7 +13,7 @@ import { sessionCookie } from '#lib/server/web/cookies.ts';
 
 export const init: ServerInit = async () => {
 	try {
-		await startApplication({ ...environment });
+		await startApplication({ ...environment }, { checkBodySize: !dev });
 	} catch (problem) {
 		if (problem instanceof ConfigurationError) {
 			for (const description of problem.problems) log('error', 'configuration_problem', { description });
@@ -22,6 +25,8 @@ export const init: ServerInit = async () => {
 
 // Everything else needs a session, so a new page is private unless it is added here.
 const publicRoutes = new Set(['/health', '/sign-in', '/sign-in/start', '/sign-in/callback', '/sign-in/not-linked']);
+
+const photoRoute = '/photos/[photo]/[size]';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.person = null;
@@ -36,7 +41,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	const response = await resolve(event);
-	response.headers.set('Cache-Control', 'private, no-store');
+	// Photos set their own rule, which lets the browser keep a copy but ask before each use.
+	if (event.route.id !== photoRoute) response.headers.set('Cache-Control', 'private, no-store');
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('Referrer-Policy', 'same-origin');
 	response.headers.set('Cross-Origin-Opener-Policy', 'same-origin');
@@ -60,6 +66,14 @@ async function findPerson(token: string | undefined) {
 export const handleError: HandleServerError = ({ kind, error: problem, event }) => {
 	if (kind === 'app') return problem;
 	const reference = referenceCode();
+	if (problem instanceof NotFoundError) return { status: 404, message: 'Not found' };
+	if (problem instanceof NotAllowedError) {
+		log('warn', 'not_allowed', { reference, route: event.route.id ?? undefined, personId: event.locals.person?.id });
+		return { status: 403, message: 'Only their foster, the Health Director, or an Administrator can change this.', reference };
+	}
+	if (problem instanceof Error && 'status' in problem && problem.status === 413) {
+		return { status: 413, message: "That photo is too large, so nothing was saved. Go back and choose a smaller one.", reference };
+	}
 	if (kind === 'unknown') {
 		if (isDatabaseUnavailable(problem)) {
 			log('error', 'database_unavailable', { reference, ...describeError(problem) });

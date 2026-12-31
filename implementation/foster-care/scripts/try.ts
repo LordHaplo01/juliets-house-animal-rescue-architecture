@@ -1,10 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 
 /**
- * Runs everything on this computer with a made-up foster and the test sign-in
+ * Runs everything on this computer with one local foster and the test sign-in
  * provider. Run it as often as you like. It starts with Node's own features only,
  * so it can also explain missing packages.
  */
@@ -35,6 +35,16 @@ function inUse(port: number): Promise<boolean> {
 	return Promise.all([answers('127.0.0.1'), answers('::1')]).then((results) => results.includes(true));
 }
 
+/** True when every package this version needs is installed, at the exact version. */
+function packagesInstalled(): boolean {
+	const read = (path: string) => JSON.parse(readFileSync(join(directory, path), 'utf8'));
+	const { dependencies, devDependencies } = read('package.json');
+	return Object.entries({ ...dependencies, ...devDependencies }).every(([name, version]) => {
+		const manifest = `node_modules/${name}/package.json`;
+		return existsSync(join(directory, manifest)) && read(manifest).version === version;
+	});
+}
+
 async function start(): Promise<void> {
 	if (Number(process.versions.node.split('.')[0]) !== 26) {
 		throw new Problem(`This needs Node.js 26 but found ${process.versions.node}, so install version 26 and try again.`);
@@ -47,8 +57,8 @@ async function start(): Promise<void> {
 			);
 		}
 	}
-	if (!existsSync(join(directory, 'node_modules/vite'))) {
-		say('Installing packages. This happens once.');
+	if (!packagesInstalled()) {
+		say('Installing packages. This happens once, and again when Foster Care needs a new one.');
 		const result = spawnSync('npm ci --no-audit', { cwd: directory, shell: true, stdio: ['ignore', 'ignore', 'inherit'] });
 		if (result.status !== 0) {
 			throw new Problem('The packages could not be installed, so check your internet connection and try again.');
@@ -56,14 +66,14 @@ async function start(): Promise<void> {
 	}
 
 	const { loadLocalEnvironment } = await import('./environment.ts');
-	const { createPrivateFiles, fillBlankSettingsFile } = await import('./private-files.ts');
+	const { completeSettingsFile, createPrivateFiles } = await import('./private-files.ts');
 	const database = await import('./local-database.ts');
 	const { TestSignInProvider } = await import('../tests/support/sign-in-provider.ts');
 	const { readConfiguration } = await import('../src/lib/server/platform/configuration.ts');
 	const { loadSettings } = await import('../src/lib/server/platform/settings.ts');
 
 	createPrivateFiles();
-	fillBlankSettingsFile('Example Animal Rescue', Intl.DateTimeFormat().resolvedOptions().timeZone);
+	await completeSettingsFile(() => askFor("What is your rescue's name?", 80), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 	const provider = new TestSignInProvider(`${address}/sign-in/callback`);
 	provider.subject = 'made-up-foster';
@@ -86,12 +96,14 @@ async function start(): Promise<void> {
 		throw new Problem(`Another program is using port ${databasePort}, which the database needs, so close it and try again.`);
 	}
 
+	// Before anything opens or updates the database, so every start can be undone.
+	if (await database.saveLocalCopy()) say('Saved a copy of your animals and photos.');
 	say('Starting the database...');
 	cleanup.push(() => database.stop());
 	await database.start();
 	const configuration = readConfiguration(process.env);
 	loadSettings(configuration.settingsFile);
-	await addMadeUpFoster(configuration.database, { issuer: provider.issuer, subject: provider.subject });
+	await findOrAddFoster(configuration.database, { issuer: provider.issuer, subject: provider.subject }, database.renamePerson);
 
 	say('Starting Foster Care...');
 	const { createLogger, createServer } = await import('vite');
@@ -104,20 +116,41 @@ async function start(): Promise<void> {
 	if (!health.ok) throw new Error('The health check failed.');
 }
 
-async function addMadeUpFoster(
+/** Answers go only into the private files and the local database. */
+async function askFor(question: string, most: number): Promise<string> {
+	const { ask } = await import('./prompt.ts');
+	for (;;) {
+		const [answer = ''] = await ask([`\n${question} `]);
+		const name = answer.replace(/\s+/g, ' ');
+		if (name && name.length <= most) return name;
+		say(`Type a name of up to ${most} characters, then press Enter.`);
+	}
+}
+
+/** The first run asks for a name. Later runs find the same person. */
+async function findOrAddFoster(
 	configuration: import('../src/lib/server/platform/configuration.ts').DatabaseConfiguration,
-	account: import('../src/lib/server/platform/sign-in-links.ts').Account
+	account: import('../src/lib/server/platform/sign-in-links.ts').Account,
+	rename: (id: string, name: string) => Promise<void>
 ): Promise<void> {
 	const { openDatabase } = await import('../src/lib/server/platform/database.ts');
 	const { addPerson, giveRole, listPeople } = await import('../src/lib/server/platform/people.ts');
 	const links = await import('../src/lib/server/platform/sign-in-links.ts');
 	const operator = { kind: 'operator' } as const;
-	const name = 'Sunny Example';
+	// Earlier versions used this made-up name without asking.
+	const placeholder = 'Sunny Example';
+	const askName = () => askFor('What should Foster Care call you?', 60);
 	const pool = openDatabase(configuration);
 	try {
-		if (await links.findLinkedPerson(pool, account)) return;
+		const linked = await links.findLinkedPerson(pool, account);
+		const people = await listPeople(pool);
+		if (linked) {
+			if (people.find((person) => person.id === linked.id)?.name === placeholder) await rename(linked.id, await askName());
+			return;
+		}
+		const name = await askName();
 		// Someone may be left from a run that was interrupted.
-		const waiting = (await listPeople(pool)).find((person) => person.name === name && !person.signInLinked);
+		const waiting = people.find((person) => person.name === name && !person.signInLinked);
 		const id = waiting?.id ?? (await addPerson(pool, { name }, operator));
 		await giveRole(pool, id, 'foster', operator);
 		await links.linkSignIn(pool, await links.rememberUnlinkedAccount(pool, account), id, operator);
@@ -173,7 +206,7 @@ try {
 	await start();
 	if (!stopping) {
 		say(`\nFoster Care is ready at ${address}`);
-		say('Select "Sign in" to enter as Sunny Example, a made-up foster.');
+		say('Select "Sign in" to enter. Everything you add is kept on this computer.');
 		say('Press Ctrl+C here to stop everything.');
 		openBrowser();
 	}
