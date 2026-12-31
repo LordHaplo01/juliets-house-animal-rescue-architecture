@@ -2,9 +2,9 @@
 
 ## Status
 
-Documentation
+Solution Design
 
-Architecture Review is complete, and the direction is accepted. Solution Design has not started, and nothing is implemented.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Nothing is implemented.
 
 Accepted decisions are recorded in these documents:
 
@@ -21,7 +21,7 @@ A foster caregiver within the organization
 
 ## Summary
 
-Foster Care is a private web experience that puts foster animals first. Each animal has a page with prominent photos, a timeline of updates, and its health information. A foster can raise a Health Request from the page when something needs attention.
+Foster Care is a private web experience for tracking foster animals. Each animal has a page with a large photo at the top, followed by its weight, health information, care schedule, and history. It is a tracker, not a social feed. A foster can raise a Health or Adoption Request from the page when something needs attention.
 
 It is the first slice of the Foster Management capability named in the [Vision](../docs/vision.md) and in Phase 2 of the [Roadmap](../docs/roadmap.md). It is part of the Volunteer Platform, not a separate product.
 
@@ -42,9 +42,10 @@ Foster Care is useful to a single foster from the first day and asks little of o
 
 ## Goals
 
-- Give the foster an attractive, modern web page that puts the animals first.
+- Give the foster an attractive, modern web page for tracking the animals.
 - Give each foster animal one lasting record.
 - Make recording an update at least as easy as sending a text.
+- Show what care is due without requiring daily tracking for every animal.
 - Let a foster ask about a real concern, with the conversation kept in the animal's history.
 - Let others help by email without needing an account.
 - Establish shared platform parts that Task Coordination can later reuse.
@@ -54,12 +55,15 @@ Foster Care is useful to a single foster from the first day and asks little of o
 
 | Concept | Meaning |
 | --- | --- |
-| Animal Page | The animal's photos, status, timeline, and health information in one place. |
+| Animal Page | A tracker for one animal: a large photo, weight, health information, care schedule, and history in one place. |
 | Update | Anything a foster chooses to record about an animal at a point in time. |
 | Care Status | Whether an animal is in care or how it left care, with earlier statuses kept. |
-| Channel | An area for raising Requests, such as Health or Laundry, with an owner, message, default recipients, and tracking rules. |
+| Rescue Rule | Care that the organization expects for a species and age range, such as a weigh-in. |
+| Foster Reminder | A reminder a foster adds for one animal. |
+| Channel | An area for raising Requests, such as Health or Adoption, with an owner, message, default recipients, and tracking rules. |
 | Request | A question or concern raised in a Channel, with a subject, status, participants, conversation, photos, and history. |
 | Health Request | A Request about an animal's health. It stays in that animal's history. |
+| Adoption Request | A Request about an animal's adoption. It works like a Health Request and follows the adoption privacy rules. |
 | Participant | A person or role added to a Request. |
 
 "Request" replaces the earlier working term "Incident". Definitions are in the [Glossary](../docs/glossary.md).
@@ -70,13 +74,15 @@ The [capability document](../docs/capabilities/foster-care.md) contains the full
 
 - **Everything is optional.** A foster may record a weight, a photo, a note, or nothing more. No health field blocks saving.
 - **Blank means "not recorded," never "normal."**
+- **Rescue rules come from the organization.** A foster cannot change or remove them. The more frequent rule applies if two match, and the Health Director or an Administrator can adjust a rule for one animal once the Health Director joins.
+- **Schedules inform and never block.** Due status appears only when a rule or reminder applies.
 - **All signed-in users can view every animal.** Editing an animal's record is limited to its assigned foster, the Health Director, and Administrators.
 - **Adoption details about people are an exception.** Only the animal's foster and Administrators can see them.
-- **Leaving care never deletes a record.** Past animals move to their own area, and reminders for them stop.
+- **Leaving care never deletes a record.** Past animals move to their own area, and care schedules and reminders for them stop.
 - **An animal that died is shown respectfully.** It is left out of reminders, highlights, and celebratory wording.
 - **The web experience requires sign-in.** There is no public or guest access. A Request can be emailed to someone without an account, who sees only what is emailed.
 - **A Request is not a Task.** A Request may later lead to a Task, such as transport to a veterinarian.
-- **Signed-in participants can add others to a Request.** They can add a person or a role, including someone not yet on the people list. Anyone added receives the conversation so far by email. This does not give them an account or sign-in access.
+- **Signed-in participants can add others to a Request.** They can add a person or a role, including someone not yet on the people list. Anyone added receives the conversation so far by email. Someone new joins the platform-wide people list with no role and no sign-in.
 - **Adding someone to a Request does not assign responsibility.**
 - **The platform does not diagnose** or replace veterinary advice.
 - **Urgent concerns still require a phone call.** A Request must never be presented as contacting someone in an emergency.
@@ -86,8 +92,8 @@ The [capability document](../docs/capabilities/foster-care.md) contains the full
 | Role | Responsibility |
 | --- | --- |
 | Foster | Maintains the record for assigned animals, raises Requests, and views all animals. |
-| Health Director | Reviews and responds to Health Requests and may update any animal's record. |
-| Administrator | Manages people, access, and settings. |
+| Health Director | Reviews and responds to Health Requests and may update any animal's record. May adjust a rescue rule for one animal. |
+| Administrator | Manages people, access, and settings, including rescue rules. May adjust a rescue rule for one animal. |
 
 ## Version 1
 
@@ -97,28 +103,32 @@ Each step is useful by itself.
 
 1. **Web experience and animal record**
    - A home page of the foster's animals with prominent photos
-   - An Animal Page with a large photo, short status, and a timeline of photos and updates
+   - An Animal Page that is a tracker first: a large photo, weight, health information, care schedule, and history
    - The newest photo shown by default unless one is pinned
-   - Health data, including weight history, available but secondary
+   - Whole-litter weighing on one screen
+   - Care schedules from rescue rules and foster reminders, showing what is due or overdue
+   - Estimated birth dates
+   - A prompt to call when an urgent choice is recorded
    - A care status for each animal: in care, adopted, transferred to another foster, returned to the rescue, or died
-   - A separate area for past animals
+   - A separate area for past animals and a quiet area for animals that died
    - Optional adoption fields: date, adopter first name, and a note about the new home
-   - A mobile-friendly design
-2. **Health Requests** by email
+   - A mobile-friendly design that can be installed on a phone's home screen, with no app store version
+2. **Requests** by email, in two Channels: Health and Adoption
+   - The same behavior in both, with different messages and recipients
    - Default recipients that come from configuration
    - A way for a signed-in participant to add a person or a role, with a role reaching everyone who holds it
-   - A way to add someone not yet on the people list with a name and email address, without giving them an account or sign-in access
+   - A way to add someone not yet on the people list with a name and email address, who joins the list with no role and no sign-in
    - An email with the conversation so far to anyone added, who is then included in later messages
 3. **Email replies** saved to the Request and shared with its participants
 4. **Messaging bot** that lets the foster send updates and photos and receive reminders
 
-The foster is the only signed-in user at first. The Health Director is invited after step 3 works. Settings are held in configuration, with no settings screen.
+The foster is the only signed-in user at first. The Health Director is invited after step 3 works, and adjusting a rescue rule for one animal arrives then. Settings are held in configuration, with no settings screen.
 
-Short video is included only if time allows.
+Short video is not in step 1. Decide on it right after Requests by email work, starting from the limits in the Solution Design.
 
 ### Not Included
 
-- Channels other than Health
+- Channels other than Health and Adoption
 - Ownership, hand-off, escalation, and read status
 - Follow and mute options
 - A personal "Needs me" list
@@ -126,13 +136,14 @@ Short video is included only if time allows.
 - Pawlytics integration
 - Guest or public access to the web experience
 - Settings screens and self-service invitations
-- Adoption features beyond the care status and optional fields above
+- Adoption features beyond the care status, optional fields, and Adoption Requests above
+- An app store version
 - Adopter addresses, phone numbers, or email addresses
 - AI features
 
 ### First-Use Experience
 
-The foster's web experience comes first. It should be something the foster wants to open because it shows the animals well.
+The foster's web experience comes first. It should be something the foster wants to open because it shows the animals well and makes tracking easy.
 
 The Health Director's first visit also matters:
 
@@ -156,15 +167,17 @@ Work follows documentation, then design, then build. The week of 2026-12-29 is a
 | --- | --- |
 | 1. Documentation | The accepted decisions and Version 1 rules are reviewed and committed. |
 | 2. Architecture Review | Complete. See the ADRs under Status. |
-| 3. Solution Design: experience | Mockups of the home page and Animal Page are reviewed by the foster on a phone and a computer. |
-| 4. Solution Design: technical | A small design covers the data, sign-in, photo storage, and backup. Email and messaging are designed before their build steps. |
-| 5. Build: web experience and animal record | The home page, Animal Pages, updates, photos, and care status work for one foster's real animals. |
-| 6. Build: Health Requests | A Request can be raised, emailed to default recipients, and resolved. A signed-in participant can add a person or a role, and anyone added receives the conversation so far and later messages. |
+| 3. Solution Design: experience | Complete. The foster approved rough mockups of the home page and Animal Page on 2026-12-30. |
+| 4. Solution Design: technical | Complete for step 1. The [Solution Design](../docs/solution-design/foster-care.md) was approved on 2026-12-30. It covers the data, sign-in, photo storage, care schedules, and backup. Email and messaging are designed before their build steps. |
+| 5a. Build: local foundation | The application runs locally with sign-in, database, settings, tests, and an empty home page. |
+| 5b. Build: deployed foundation | The application is deployed and backed up, and a restore has succeeded. |
+| 5c. Build: web experience and animal record | The home page, Animal Pages, updates, photos, care schedules, and care status work for one foster's real animals, in the remaining pieces listed in the Solution Design. The foster reviews finished pages on a phone as they are built. |
+| 6. Build: Requests | Designed first. A Health or Adoption Request can be raised, emailed to default recipients, and resolved. A signed-in participant can add a person or a role, and anyone added receives the conversation so far and later messages. |
 | 7. Build: email replies | Replies are saved to the Request and shared with its participants. |
 | 8. Invite | The Health Director is invited to sign in, using one real, non-urgent Request. |
 | 9. Build: messaging bot | The foster can send updates and photos and receive reminders. |
 
-If time runs short, complete steps 1 through 5. The animal record is useful without Requests. Test restoring a backup before anyone other than the first foster relies on the record.
+If time runs short, complete steps 1 through 5. The animal record is useful without Requests. Test restoring a backup before adding the first real animal, and keep an off-site copy before anyone other than the first foster relies on the record.
 
 ## Platform Fit
 
@@ -182,12 +195,12 @@ Each capability should be useful alone and share common platform parts.
 | --- | --- | --- |
 | People and roles | One platform-wide list is accepted in [ADR-008](../docs/adr/008-platform-people-and-roles.md). The Laundry proof of concept still keeps its own list. | Use the platform-wide list. Laundry moves to it at a later date. |
 | Animal identity | Accepted in [ADR-007](../docs/adr/007-platform-animal-identity.md), not implemented. | Give each animal a platform identifier, with an optional Pawlytics identifier. |
-| Channels and Requests | Accepted in [ADR-010](../docs/adr/010-shared-channels-and-requests.md), not implemented. | Build the Health Channel first so that other areas can reuse the approach. |
+| Channels and Requests | Accepted in [ADR-010](../docs/adr/010-shared-channels-and-requests.md), not implemented. | Build the Health and Adoption Channels first so that other areas can reuse the approach. |
 | Document Service | Described in [ADR-005](../docs/adr/005-reusable-document-service.md). An initial implementation supports Observation documents. | Extend for animal photos and, later, video. |
 | Notification Service | Planned, not implemented. | Build only the email and reminders Version 1 needs, in a form Task Coordination can reuse. |
 | Configuration Service | Established. | Hold organization settings. |
 
-Pawlytics remains authoritative for official animal records, including adoptions. Foster Care owns the updates, photos, and Health Requests created within it, consistent with [ADR-006](../docs/adr/006-platform-owned-business-information.md). Any future Pawlytics communication belongs behind the integration layer described in [ADR-003](../docs/adr/003-dedicated-graphQL-integration-layer.md).
+Pawlytics remains authoritative for official animal records, including adoptions. Foster Care owns the updates, photos, and care schedules created within it, and its Requests are platform-owned, consistent with [ADR-006](../docs/adr/006-platform-owned-business-information.md). Any future Pawlytics communication belongs behind the integration layer described in [ADR-003](../docs/adr/003-dedicated-graphQL-integration-layer.md).
 
 No Pawlytics access is currently available. The prototype will use mock official-record data, ideally based on the field names and accepted values in the published Pawlytics import templates.
 
@@ -222,8 +235,7 @@ The preferred direction is a conversation with one responsible owner, not a form
 
 ### Organizational Use
 
-- Weigh-in schedules with due and overdue indicators
-- Growth and symptom guidance, with prompts on whom to contact
+- Growth and symptom guidance beyond the target growth line and urgent prompts in Version 1
 - Arrival, quarantine, and end-of-foster checklists
 - Adoption readiness
 - Settings managed by an Administrator
@@ -256,28 +268,28 @@ Architecture Review is complete. These questions remain open.
 ### Organization
 
 - What adopter information may fosters keep?
-- The care rules listed under Discovery Findings
+- The care rules listed under Discovery Findings, including which become rescue rules
+- Which choices are urgent, and whom a foster should call
+- Who receives Adoption Requests
 
 ### Solution Design
 
-- Application approach and database, including whether to reuse the Laundry approach
-- Sign-in method that is simple for occasional users
-- Photo and video size limits, storage, retention, and backup
+The [Solution Design](../docs/solution-design/foster-care.md) answers the earlier questions about the application, database, sign-in, photo storage, and backup. It also records the decisions made on 2026-12-30 and what is still needed. These questions remain for later steps:
+
 - How to confirm that an email reply is from a known participant
 - How someone taking part only by email can add another person
 - How to handle delivery failures for email and messaging
 - Which reminders Version 1 sends, and when
-- How changes to health records are attributed and audited
-- Who can edit a record and see its adoption details after an animal is transferred to another foster
+- Whether to include short video, decided right after Requests by email work
 
-No technologies are selected by this item.
+Technology choices are recorded in the Solution Design, not in this item.
 
 ## Risks
 
 | Risk | Response |
 | --- | --- |
 | Building more than people will use | Build in order, keep each step useful by itself, and add only what use demonstrates. |
-| The web experience feels like a form instead of a page about the animals | Review mockups with the foster before building. |
+| The web experience feels like a form instead of a page about the animals | The foster approved rough mockups and reviews finished pages on a phone as they are built. |
 | Adoption takes time | Deliver value to one foster first and ask little of others. |
 | Difficult sign-in discourages the Health Director | Let the Health Director reply by email first. Test the full email-to-Request path on a phone before inviting anyone. |
 | An urgent concern waits in the platform | Direct urgent concerns to a phone call. |
@@ -285,7 +297,7 @@ No technologies are selected by this item.
 | An email reaches the wrong person or is forwarded | Use configured default recipients, make clear that anyone added receives the conversation so far, and keep adoption details out of Requests and emails. |
 | A false or unmatched reply enters an animal's history | Decide how replies are confirmed before building step 3. |
 | An email or reminder is not delivered | Decide how failures are shown before relying on delivery. |
-| Loss of the only record | Back up records and photos, and test recovery. |
+| Loss of the only record | Back up records and photos, test recovery before the first real animal, and keep an off-site copy before others rely on the record. |
 | Exposure of private information | Require sign-in, limit who sees adoption details, and keep personal details out of this repository. |
 
 ## Repository Privacy
@@ -294,8 +306,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Review and commit the ADRs, capability document, and related updates.
-2. Begin Solution Design with the experience: create mockups of the home page and Animal Page, and review them with the foster.
-3. Complete the technical design for step 1 of Version 1.
-4. Add workflow and sequence diagrams as the design is settled.
-5. Ask the organization to answer its open questions.
+1. Build step 1 in the small pieces listed in the Solution Design, starting with piece 1a.
+2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first.
+3. Add workflow and sequence diagrams as the design is settled.

@@ -128,7 +128,7 @@ The Laundry implementation assembles a mobile-friendly page in an n8n workflow, 
 The following decisions are accepted but not implemented:
 
 - **Animal identity:** the platform gives each animal its own identifier. A Pawlytics identifier is optional, and Pawlytics remains authoritative for official animal records. See [ADR-007](adr/007-platform-animal-identity.md).
-- **People and roles:** there is one platform-wide list of people, who can hold one or more roles. Each capability defines what those roles may do. Authentication remains separate and replaceable. Laundry's separate list moves to the platform-wide list at a later date. See [ADR-008](adr/008-platform-people-and-roles.md).
+- **People and roles:** there is one platform-wide list of people, who can hold several roles or none. Each capability defines what those roles may do. Authentication remains separate and replaceable. Laundry's separate list moves to the platform-wide list at a later date. See [ADR-008](adr/008-platform-people-and-roles.md).
 - **Organizations:** each organization has its own deployment and data. Its rules, choices, contacts, checklists, messages, units, and branding are settings. See [ADR-009](adr/009-separate-deployment-per-organization.md).
 - **Channels and Requests:** any capability can use a shared way to raise a Request, involve people, and keep the conversation. A Request is not a Task and never replaces a phone call for urgent concerns. See [ADR-010](adr/010-shared-channels-and-requests.md).
 - **Record and delivery:** the platform holds the record. Email and messaging apps deliver it and can be replaced. See [ADR-011](adr/011-platform-record-and-replaceable-delivery.md).
@@ -159,7 +159,7 @@ Provides user-facing experiences that interact with the platform.
 
 Accepted Volunteer Task Coordination experiences include SMS, mobile-first web, and coordinator interfaces. They present and act on the same authoritative business state through Business Services; they do not own business rules.
 
-Accepted Foster Care experiences are a mobile-friendly web experience, email, and a messaging bot. The web experience is the main one.
+Accepted Foster Care experiences are a mobile-friendly web experience, email, and a messaging bot. The web experience is the main one and can be installed on a phone's home screen.
 
 ---
 
@@ -214,7 +214,7 @@ Business Services are independent of the user interface and may be consumed by c
 
 ### Architecturally Accepted / Not Implemented
 
-- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. Solution Design has not started.
+- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1.
 - Channels and Requests — shared by other Business Capabilities.
 
 ### Future Business Capabilities

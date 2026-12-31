@@ -108,6 +108,9 @@ docs/adr/
 docs/capabilities/
     Business capability documentation
 
+docs/solution-design/
+    Solution design for accepted capabilities
+
 diagrams/
     C4, workflow, sequence, deployment, and data model diagrams
 

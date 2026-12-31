@@ -28,7 +28,7 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 
 ## Architecturally Accepted / Not Implemented
 
-- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. Solution Design has not started; experience design with mockups comes first.
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1; no source exists.
 - Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), and [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md).
 
 ## Not Implemented

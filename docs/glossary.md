@@ -46,7 +46,7 @@ A person who cares for an animal temporarily and maintains its Foster Care recor
 
 ## Health Director
 
-The role that reviews and responds to Health Requests and may update any animal's Foster Care record.
+The role that reviews and responds to Health Requests and may update any animal's Foster Care record. This role can adjust a Rescue Rule for one animal.
 
 ---
 
@@ -58,7 +58,7 @@ The role that manages people, access, and settings within Foster Care. It is a b
 
 ## Role
 
-A responsibility held by a person in the platform-wide list of people. A person can hold one or more roles, and each capability defines what a role may do. See [ADR-008](adr/008-platform-people-and-roles.md).
+A responsibility held by a person in the platform-wide list of people. A person can hold several roles or none, and each capability defines what a role may do. See [ADR-008](adr/008-platform-people-and-roles.md).
 
 ---
 
@@ -117,7 +117,7 @@ The Business Capability for keeping a lasting record of each animal in foster ca
 
 ## Animal Page
 
-The page in the Foster Care web experience that shows one animal's photos, status, timeline, and health information.
+The page in the Foster Care web experience for tracking one animal. It shows a large photo, followed by weight, health information, care schedule, and history. It is not a social feed.
 
 ---
 
@@ -139,9 +139,27 @@ Whether an animal is in care or how it left care: adopted, transferred to anothe
 
 ---
 
+## Care Schedule
+
+The Rescue Rules and Foster Reminders that apply to one animal, showing what is due or overdue. It never blocks saving an Update.
+
+---
+
+## Rescue Rule
+
+Care that the organization expects for animals of a species and age range, set by an Administrator. A foster cannot change or remove it. The Health Director or an Administrator can adjust it for one animal.
+
+---
+
+## Foster Reminder
+
+A reminder that a foster adds for one animal. It is separate from Rescue Rules.
+
+---
+
 ## Channel
 
-A shared area for raising Requests about one subject, such as Health or Laundry. It has an owner, a configured message, default recipients, and its own tracking rules. See [ADR-010](adr/010-shared-channels-and-requests.md).
+A shared area for raising Requests about one subject, such as Health, Adoption, or Laundry. Foster Care Version 1 uses Health and Adoption. It has an owner, a configured message, default recipients, and its own tracking rules. See [ADR-010](adr/010-shared-channels-and-requests.md).
 
 A communication channel, such as SMS or email, is a way to deliver messages and is not a Channel in this sense.
 
@@ -161,9 +179,15 @@ A Request about an animal's health. It belongs to that animal and stays in its h
 
 ---
 
+## Adoption Request
+
+A Request about an animal's adoption. It works like a Health Request and does not include adoption details about people.
+
+---
+
 ## Participant
 
-A person or role added to a Request. Being a participant does not assign responsibility.
+A person or role added to a Request. Being a participant does not assign responsibility. A person added by name and email joins the platform-wide list of people with no role and no sign-in.
 
 ---
 

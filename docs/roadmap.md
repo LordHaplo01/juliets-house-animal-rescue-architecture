@@ -62,14 +62,14 @@ Expand support for day-to-day rescue operations beyond field observations.
 
 Within Volunteer Coordination, the reusable Volunteer Task Coordination capability is architecturally accepted but not complete. A Laundry-specific proof of concept has implementation source and local tests in the canonical repository; it does not implement the broader capability. Its architecture reconciliation is recorded in [ADR-004](adr/004-observation-first-business-model.md) and [ADR-006](adr/006-platform-owned-business-information.md). The [capability specification](capabilities/volunteer-task-coordination.md) includes approved closure and cancellation rules and references supporting draft diagrams for review. Full solution design remains incomplete. This status does not change delivery priority.
 
-[Foster Care](capabilities/foster-care.md) is the first slice of Foster Management. It is architecturally accepted but not implemented. Version 1 is built for one foster's own use, in this order:
+[Foster Care](capabilities/foster-care.md) is the first slice of Foster Management. It is architecturally accepted but not implemented. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Version 1 is built for one foster's own use, in this order:
 
-1. Web experience and animal record
-2. Health Requests by email to default recipients, with the ability to add a person or a role to a Request
+1. Web experience and animal record, including care schedules and whole-litter weighing
+2. Health and Adoption Requests by email to default recipients, with the ability to add a person or a role to a Request
 3. Email replies saved to the Request
 4. Messaging bot for the foster
 
-Version 1 introduces the shared animal identity, people and roles, and Channels and Requests that later capabilities can use. Its web experience and messaging bot are limited to Foster Care; the broader portal and messaging integrations remain in Phase 4.
+Version 1 introduces the shared animal identity, people and roles, and Channels and Requests that later capabilities can use. Its web experience and messaging bot are limited to Foster Care; the broader portal and messaging integrations remain in Phase 4. The web experience can be installed on a phone's home screen, but it is not one of the Phase 4 Mobile Applications.
 
 Organizational notification behavior may require a Business Service supported by a reusable Notification Service. Detailed requirements remain to be defined.
 

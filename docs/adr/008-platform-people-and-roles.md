@@ -16,7 +16,7 @@ The Laundry proof of concept keeps its own list of people and permissions. Foste
 
 ## Decision
 
-There is one platform-wide list of people. Each person can hold one or more roles, such as Foster, Health Director, or Task Coordinator.
+There is one platform-wide list of people. Each person can hold one or more roles, such as Foster, Health Director, or Task Coordinator. A person may also be listed with no role, such as someone added to a Request by name and email.
 
 Each capability defines what those roles may do within it. Holding a role in the shared list does not by itself grant permission in every capability.
 
