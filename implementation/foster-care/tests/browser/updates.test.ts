@@ -207,6 +207,8 @@ for (const scheme of ['light', 'dark'] as const) {
 		await check('move');
 		await page.goto(address);
 		await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+		// At the end of the page, the floating buttons sit below the content and cover nothing.
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 		await check('animal-with-history');
 	});
 }
