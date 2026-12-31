@@ -75,7 +75,7 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await page.getByRole('link', { name: 'Home', exact: true }).click();
 	await expect(page.locator('.lead')).toContainText('Noodle');
 	await expect(page.locator('.lead')).toContainText('New photo today');
-	await expect(page.locator('.animals')).toContainText('Pebble');
+	await expect(page.locator('.animals').first()).toContainText('Pebble');
 });
 
 test('adds several photos, then pins, unpins, removes, and restores one', async ({ app, page }) => {
@@ -324,7 +324,7 @@ test('works without scripts and with a keyboard', async ({ app, browser, page })
 	await page.keyboard.press('Enter');
 	await page.locator('input[type=file][multiple]').focus();
 	const chooser = page.waitForEvent('filechooser');
-	await page.keyboard.press('Enter');
+	await page.keyboard.press('Space');
 	await (await chooser).setFiles(file(await drawing()));
 	const caption = page.getByLabel('Caption');
 	await caption.focus();

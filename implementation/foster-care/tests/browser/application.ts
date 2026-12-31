@@ -28,7 +28,14 @@ export interface TestApplication {
 	startDatabase(): Promise<void>;
 }
 
+let tests = 0;
+
 export const test = base.extend<object, { app: TestApplication }>({
+	// Each test needs its own address, or together they reach the sign-in limit.
+	extraHTTPHeaders: async ({}, use) => {
+		tests += 1;
+		await use({ 'X-Test-Address': `test-${tests}` });
+	},
 	app: [
 		async ({}, use, { parallelIndex }) => {
 			if (!existsSync(join(root, 'build/index.js'))) throw new Error('Build the application first: npm run build');
@@ -52,6 +59,7 @@ export const test = base.extend<object, { app: TestApplication }>({
 					HOST: 'localhost',
 					PORT: String(port),
 					ORIGIN: origin,
+					ADDRESS_HEADER: 'X-Test-Address',
 					DATABASE_HOST: '127.0.0.1',
 					DATABASE_PORT: String(cluster.port),
 					DATABASE_NAME: name,

@@ -283,6 +283,8 @@ test('everything works with a keyboard', async ({ app, page }) => {
 	await page.keyboard.press('Tab');
 	await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: 'Foster Care' })).toBeFocused();
+	await page.keyboard.press('Tab');
 	await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'No animals yet' })).toBeVisible();

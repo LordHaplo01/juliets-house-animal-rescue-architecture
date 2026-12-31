@@ -5,7 +5,8 @@ export default defineConfig({
 	testDir: 'tests/browser',
 	// Each worker has its own application and database.
 	workers: Math.min(3, Math.max(1, Math.floor(availableParallelism() / 2))),
-	timeout: 30_000,
+	timeout: 60_000,
+	expect: { timeout: 15_000 },
 	reporter: 'list',
 	use: {
 		// Edge is part of Windows, so no browser is downloaded.

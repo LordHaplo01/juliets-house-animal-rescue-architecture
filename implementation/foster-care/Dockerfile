@@ -14,6 +14,8 @@ RUN npm ci --omit=dev && npm audit --omit=dev
 # All tests, with a real PostgreSQL and a real browser. PostgreSQL refuses to run as root.
 FROM base AS tested
 ENV PLAYWRIGHT_BROWSERS_PATH=/browsers
+# In the build, "localhost" can mean ::1, so 127.0.0.1 goes first.
+ENV NODE_OPTIONS=--dns-result-order=ipv4first
 RUN chown node:node /app
 USER node
 COPY --chown=node:node package.json package-lock.json .npmrc ./
