@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta name="theme-color" content="#fbf6ee" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#1d1814" media="(prefers-color-scheme: dark)" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<script nonce="%sveltekit.nonce%">
+			// Applied before the page is drawn, so a chosen appearance never flashes.
+			try {
+				const appearance = localStorage.getItem('appearance');
+				if (appearance === 'light' || appearance === 'dark') document.documentElement.dataset.appearance = appearance;
+			} catch {}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body>
+		<div class="page">%sveltekit.body%</div>
+	</body>
+</html>

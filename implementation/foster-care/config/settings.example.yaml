@@ -1,0 +1,18 @@
+# Foster Care settings: placeholder example.
+#
+# Real settings are kept outside this repository. Never put real names, phone
+# numbers, email addresses, or secrets in this file.
+#
+# Later build pieces add sections for metrics, rescue rules, contacts, and photos.
+
+organization:
+  # Shown at the top of every page.
+  name: "Organization name here"
+  # A time zone name such as "Europe/Paris".
+  timeZone: "Etc/UTC"
+
+sessions:
+  # Sign out after this many days without use.
+  idleDays: 14
+  # Sign out after this many days, even if used every day.
+  maximumDays: 90

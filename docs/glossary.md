@@ -111,7 +111,7 @@ Publishing an Observation Report does not create an Intake or an official animal
 
 ## Foster Care
 
-The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted but not implemented.
+The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Piece 1a, the local foundation, is built and tested locally. Nothing is deployed.
 
 ---
 

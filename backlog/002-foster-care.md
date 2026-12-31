@@ -4,7 +4,7 @@
 
 Solution Design
 
-Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Nothing is implemented.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally. Nothing is deployed.
 
 Accepted decisions are recorded in these documents:
 
@@ -169,7 +169,7 @@ Work follows documentation, then design, then build. The week of 2026-12-29 is a
 | 2. Architecture Review | Complete. See the ADRs under Status. |
 | 3. Solution Design: experience | Complete. The foster approved rough mockups of the home page and Animal Page on 2026-12-30. |
 | 4. Solution Design: technical | Complete for step 1. The [Solution Design](../docs/solution-design/foster-care.md) was approved on 2026-12-30. It covers the data, sign-in, photo storage, care schedules, and backup. Email and messaging are designed before their build steps. |
-| 5a. Build: local foundation | The application runs locally with sign-in, database, settings, tests, and an empty home page. |
+| 5a. Build: local foundation | Complete. The application runs locally with sign-in, database, settings, tests, and an empty home page. |
 | 5b. Build: deployed foundation | The application is deployed and backed up, and a restore has succeeded. |
 | 5c. Build: web experience and animal record | The home page, Animal Pages, updates, photos, care schedules, and care status work for one foster's real animals, in the remaining pieces listed in the Solution Design. The foster reviews finished pages on a phone as they are built. |
 | 6. Build: Requests | Designed first. A Health or Adoption Request can be raised, emailed to default recipients, and resolved. A signed-in participant can add a person or a role, and anyone added receives the conversation so far and later messages. |
@@ -306,6 +306,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design, starting with piece 1a.
+1. Build step 1 in the small pieces listed in the Solution Design. Piece 1a is complete, and piece 1b is next.
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first.
 3. Add workflow and sequence diagrams as the design is settled.

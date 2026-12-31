@@ -1,0 +1,277 @@
+/* Colors are written once as light-dark(light, dark). The device decides which
+   applies, unless the person chooses. All text pairs meet WCAG 2.2 AA contrast. */
+:root {
+	color-scheme: light dark;
+
+	--background: light-dark(#fbf6ee, #1d1814);
+	--surface: light-dark(#ffffff, #2a231d);
+	--text: light-dark(#33271f, #f4eadd);
+	--text-soft: light-dark(#6a584b, #cbb9a6);
+	--border: light-dark(#e6d9c8, #463b31);
+	--control-border: light-dark(#8f7a69, #9a8672);
+	--accent: light-dark(#a8482b, #f0a07f);
+	--accent-text: light-dark(#ffffff, #33160b);
+	--accent-strong: light-dark(#8c3a20, #f7b79c);
+	--sun: light-dark(#f3c77d, #a87a35);
+
+	--space: 1rem;
+	--radius: 1.25rem;
+
+	font-family: ui-rounded, 'Hiragino Maru Gothic ProN', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+	font-size: 106.25%;
+	line-height: 1.55;
+}
+
+:root[data-appearance='light'] {
+	color-scheme: light;
+}
+
+:root[data-appearance='dark'] {
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--background);
+	color: var(--text);
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+
+.page {
+	display: flex;
+	flex-direction: column;
+	min-height: 100dvh;
+	max-width: 44rem;
+	margin: 0 auto;
+	padding: max(var(--space), env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+		max(var(--space), env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+
+h1,
+h2,
+p {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
+	line-height: 1.2;
+	letter-spacing: -0.015em;
+	text-wrap: balance;
+}
+
+h1 {
+	font-size: clamp(1.7rem, 1.4rem + 1.5vw, 2.2rem);
+}
+
+h2 {
+	font-size: 1.4rem;
+}
+
+a {
+	color: var(--accent);
+}
+
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 3px;
+	border-radius: 0.4rem;
+}
+
+main {
+	flex: 1;
+	padding: 1.5rem 0 2.5rem;
+}
+
+main:focus {
+	outline: none;
+}
+
+.skip {
+	position: absolute;
+	left: 1rem;
+	top: -5rem;
+	z-index: 1;
+	padding: 0.6rem 1rem;
+	background: var(--surface);
+}
+
+.skip:focus {
+	top: 1rem;
+}
+
+header.site {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0 1rem;
+	padding-bottom: 0.75rem;
+	border-bottom: 1px solid var(--border);
+}
+
+.site-name {
+	font-size: 1.1rem;
+	font-weight: 700;
+	color: var(--accent);
+}
+
+.organization {
+	font-size: 0.9rem;
+	color: var(--text-soft);
+}
+
+.welcome,
+.notice {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.9rem;
+	margin-top: 1.5rem;
+	padding: 2rem 1.5rem 2.25rem;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	text-align: center;
+}
+
+.welcome p,
+.notice p {
+	max-width: 30rem;
+	color: var(--text-soft);
+}
+
+.welcome .message {
+	padding: 0.7rem 1rem;
+	background: var(--background);
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+	color: var(--text);
+}
+
+.notice .reference {
+	padding: 0.5rem 1.25rem;
+	background: var(--background);
+	border: 2px dashed var(--control-border);
+	border-radius: 0.75rem;
+	color: var(--text);
+	font-size: 1.6rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.08em;
+}
+
+.picture {
+	width: min(12rem, 60%);
+	height: auto;
+}
+
+.picture .rug {
+	fill: var(--border);
+}
+
+.picture .basket {
+	fill: var(--sun);
+}
+
+.picture .blanket {
+	fill: var(--background);
+	stroke: var(--control-border);
+	stroke-width: 1.5;
+}
+
+.picture .weave {
+	fill: none;
+	stroke: var(--surface);
+	stroke-width: 3;
+	stroke-dasharray: 9 6;
+	stroke-linecap: round;
+	opacity: 0.7;
+}
+
+.picture .heart {
+	fill: var(--accent);
+}
+
+.button,
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 3rem;
+	padding: 0.6rem 1.75rem;
+	border: 1px solid transparent;
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--accent-text);
+	font: inherit;
+	font-weight: 650;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.button:hover,
+button:hover {
+	background: var(--accent-strong);
+}
+
+button.quiet {
+	background: transparent;
+	border-color: var(--control-border);
+	color: var(--text);
+}
+
+button.quiet:hover {
+	background: var(--surface);
+}
+
+.sign-out {
+	margin-top: 1.5rem;
+	text-align: center;
+}
+
+footer.site {
+	padding-top: 1rem;
+	border-top: 1px solid var(--border);
+}
+
+.appearance {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0 0.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-size: 0.9rem;
+	color: var(--text-soft);
+}
+
+.appearance legend {
+	margin: 0 auto;
+	padding: 0;
+}
+
+.appearance label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	padding: 0 0.4rem;
+	cursor: pointer;
+}
+
+.appearance input {
+	width: 1.15rem;
+	height: 1.15rem;
+	margin: 0;
+	accent-color: var(--accent);
+}

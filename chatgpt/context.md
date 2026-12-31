@@ -26,9 +26,9 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 - The current PoC consumes the Authentik `X-authentik-uid` header and stores role/eligibility permissions in the Business Service database. Traefik and Authentik are current deployment choices, not permanent platform dependencies; volunteers do not need n8n accounts. Business authorization remains in the Business Service.
 - Reusable task types beyond Laundry, coordinator assignment/reassignment, Notification and Audit Services, and SMS/email delivery are not implemented. The full capability's solution design remains incomplete.
 
-## Architecturally Accepted / Not Implemented
+## Architecturally Accepted / Partially Implemented
 
-- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1; no source exists.
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Piece 1a, the local foundation, is built and tested locally in [`implementation/foster-care/`](../implementation/foster-care/README.md). It has sign-in and an empty home page, but no animal features. Nothing is deployed.
 - Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), and [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md).
 
 ## Not Implemented

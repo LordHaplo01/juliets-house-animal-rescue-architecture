@@ -1,0 +1,18 @@
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+// Checked together when the application starts, in configuration.ts, so an
+// operator sees every problem at once and never the value that caused it.
+const checkedAtStart = (value: string | undefined) => value;
+
+export const variables = defineEnvVars({
+	ORIGIN: { schema: checkedAtStart, description: 'The public address, without a path' },
+	DATABASE_HOST: { schema: checkedAtStart },
+	DATABASE_PORT: { schema: checkedAtStart },
+	DATABASE_NAME: { schema: checkedAtStart },
+	DATABASE_APP_USER: { schema: checkedAtStart, description: 'The application account, not the migration account' },
+	DATABASE_APP_PASSWORD_FILE: { schema: checkedAtStart, description: 'A file that holds the password' },
+	OIDC_ISSUER: { schema: checkedAtStart, description: 'The sign-in provider, exactly as it names itself' },
+	OIDC_CLIENT_ID: { schema: checkedAtStart },
+	OIDC_CLIENT_SECRET_FILE: { schema: checkedAtStart, description: 'A file that holds the client secret' },
+	SETTINGS_FILE: { schema: checkedAtStart, description: 'The private settings file' }
+});

@@ -8,7 +8,7 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Nothing described here is implemented, installed, or tested. Steps 2 to 4 each need their own approved design.
+Approved for step 1 on 2026-12-30. Piece 1a, the local foundation, is built and has local automated tests. Nothing is deployed. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -69,6 +69,8 @@ Current releases were checked in official sources on 2026-12-30. Check again whe
 | PostgreSQL | 18 | Supported until November 2030. Version 19 was released only in November 2026. |
 | `openid-client` | 6 | Certified OpenID Connect client library |
 | `sharp` | 0.35 | Resizes photos and removes embedded information by default |
+
+**Local development.** PostgreSQL 18 comes from the `embedded-postgres` development package, which supplies the real PostgreSQL programs. Nothing is installed on the computer, and Docker is not used. The server runs the official PostgreSQL 18 container.
 
 SvelteKit 3 differs from many published examples. Configuration is in `vite.config.js`, `$lib` is replaced by `#lib`, and environment variables are declared in `src/env.ts`.
 
@@ -722,9 +724,9 @@ Tests use made-up animals and photos created for testing. Real records, photos, 
 
 # Build and Deployment
 
-An operator builds the image by hand. Automated builds come [later](#automated-builds).
+An operator builds the image by hand on the server, not on a development computer. Automated builds come [later](#automated-builds).
 
-1. Start from a clean copy of a reviewed commit, with no uncommitted changes.
+1. On the server, start from a temporary, clean copy of a reviewed commit, with no uncommitted changes.
 2. Run all tests and the advisory check. Stop if any fail.
 3. Build the image in stages, so the result contains no development tools, settings, or secrets.
 4. Tag the image with the commit and store it in the existing Git server's image registry. Record the commit and the image digest.
@@ -737,7 +739,7 @@ An operator builds the image by hand. Automated builds come [later](#automated-b
 
 **Going back.** Name the earlier image. Migrations must therefore keep working with the previous version.
 
-The Docker Compose repository remains the only way to deploy, and no source is copied onto the server. The public address is set when the application starts, so another organization can use the same image.
+The Docker Compose repository remains the only way to deploy. The copy of the source is used only to build the image. The application never runs from it, and it is removed afterward. The public address is set when the application starts, so another organization can use the same image.
 
 ---
 

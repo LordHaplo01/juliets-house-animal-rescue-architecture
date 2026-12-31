@@ -1,0 +1,136 @@
+import { readFileSync } from 'node:fs';
+
+/** A problem an operator must fix. The message never contains the value. */
+export class ConfigurationError extends Error {
+	override name = 'ConfigurationError';
+	readonly problems: string[];
+
+	constructor(problems: string[]) {
+		super(problems.join('\n'));
+		this.problems = problems;
+	}
+}
+
+export interface DatabaseConfiguration {
+	host: string;
+	port: number;
+	database: string;
+	user: string;
+	password: string;
+}
+
+export interface SignInConfiguration {
+	issuer: URL;
+	clientId: string;
+	clientSecret: string;
+}
+
+export interface Configuration {
+	origin: string;
+	database: DatabaseConfiguration;
+	signIn: SignInConfiguration;
+	settingsFile: string;
+}
+
+export type Environment = Record<string, string | undefined>;
+
+export function readDatabaseConfiguration(environment: Environment): DatabaseConfiguration {
+	return collect((read) => database(read), environment);
+}
+
+/** Reads everything the application needs, reporting all problems together. */
+export function readConfiguration(environment: Environment): Configuration {
+	return collect(
+		(read) => ({
+			origin: read.origin(),
+			database: database(read),
+			signIn: {
+				issuer: read.address('OIDC_ISSUER'),
+				clientId: read.text('OIDC_CLIENT_ID'),
+				clientSecret: read.secret('OIDC_CLIENT_SECRET_FILE')
+			},
+			settingsFile: read.text('SETTINGS_FILE')
+		}),
+		environment
+	);
+}
+
+function database(read: Reader): DatabaseConfiguration {
+	return {
+		host: read.text('DATABASE_HOST'),
+		port: read.port('DATABASE_PORT'),
+		database: read.text('DATABASE_NAME'),
+		user: read.text('DATABASE_APP_USER'),
+		password: read.secret('DATABASE_APP_PASSWORD_FILE')
+	};
+}
+
+function collect<T>(build: (read: Reader) => T, environment: Environment): T {
+	const read = new Reader(environment);
+	const result = build(read);
+	if (read.problems.length > 0) throw new ConfigurationError(read.problems);
+	return result;
+}
+
+class Reader {
+	readonly problems: string[] = [];
+	readonly #environment: Environment;
+
+	constructor(environment: Environment) {
+		this.#environment = environment;
+	}
+
+	text(name: string): string {
+		const value = this.#environment[name]?.trim() ?? '';
+		if (value === '') this.problems.push(`${name} is blank.`);
+		return value;
+	}
+
+	port(name: string): number {
+		const text = this.text(name);
+		const port = Number(text);
+		if (text !== '' && !(Number.isInteger(port) && port > 0 && port < 65536)) {
+			this.problems.push(`${name} must be a port number.`);
+		}
+		return port;
+	}
+
+	/** A sign-in provider on this computer is only for an application on this computer. */
+	origin(): string {
+		const origin = this.address('ORIGIN');
+		const localProvider = /^http:\/\/(localhost|127\.0\.0\.1)[:/]/i.test(this.#environment.OIDC_ISSUER?.trim() ?? '');
+		if (origin.protocol === 'https:' && localProvider) {
+			this.problems.push('OIDC_ISSUER must start with https:// when ORIGIN does.');
+		}
+		return origin.origin;
+	}
+
+	/** An https address. Plain http is accepted only for this computer. */
+	address(name: string): URL {
+		const fallback = new URL('https://invalid.invalid');
+		const text = this.text(name);
+		if (text === '') return fallback;
+		const url = URL.canParse(text) ? new URL(text) : undefined;
+		const local = url?.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname);
+		if (!url || !(url.protocol === 'https:' || local) || url.username || url.password || url.search || url.hash) {
+			this.problems.push(`${name} must be a full address that starts with https://.`);
+			return fallback;
+		}
+		return url;
+	}
+
+	/** Reads a secret from the file that the variable names. */
+	secret(name: string): string {
+		const file = this.text(name);
+		if (file === '') return '';
+		let value = '';
+		try {
+			value = readFileSync(file, 'utf8').replace(/^\uFEFF/, '').trim();
+		} catch {
+			this.problems.push(`The file named by ${name} can't be read.`);
+			return '';
+		}
+		if (value === '') this.problems.push(`The file named by ${name} is blank.`);
+		return value;
+	}
+}

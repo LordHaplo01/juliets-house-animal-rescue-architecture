@@ -1,0 +1,128 @@
+# Foster Care
+
+The Foster Care web experience described in the [Solution Design](../../docs/solution-design/foster-care.md).
+
+## Status
+
+Build piece 1a, the local foundation, is built and tested locally. A person can sign in, see an empty Home, and sign out. There are no animal features yet, and nothing is deployed.
+
+## Try It
+
+You need Windows and Node.js 26. In PowerShell, from this folder, `implementation/foster-care`:
+
+```powershell
+npm run try
+```
+
+1. Your browser opens <http://localhost:5173>. The first time takes about a minute.
+2. Select **Sign in**. You enter as Sunny Example, a made-up foster, and see an empty Home.
+3. Press Ctrl+C in PowerShell to stop everything.
+
+Run it as often as you like. It creates whatever is missing, and it never changes a private value that is already filled in. If something fails, it says what is wrong and what to do.
+
+This uses a test sign-in that works only on this computer. It is not part of the production build. PostgreSQL 18 comes with the development packages, so nothing is installed as a Windows service and Docker is not used.
+
+## Manage People
+
+These commands need the database, so keep `npm run try` running and use a second PowerShell window. Each one asks for what it needs. Changes are recorded in the change history.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run person:add` | Add a person |
+| `npm run person:list` | List people, their roles, and whether a sign-in is linked |
+| `npm run role:give` | Give a person a role |
+| `npm run sign-in:link` | Link an account to a person, using the reference code shown on their screen |
+| `npm run sessions:end` | Sign a person out everywhere, such as after a lost phone |
+
+An account that is not linked to a person is refused and shown a reference code. The code works once, for 7 days. Confirm that it came from the right person before linking it.
+
+## Settings
+
+Check the settings file before using it:
+
+```powershell
+npm run settings:check
+```
+
+To check another file, add its path: `node scripts/check-settings.ts path\to\file.yaml`.
+
+The application refuses to start if a setting is wrong. It names the setting but never prints the value. [The example](config/settings.example.yaml) has placeholders only. Restart the application after a change.
+
+## Test
+
+```powershell
+npm test
+npm run check
+npm run build
+npm run test:browser
+npm run advisories
+```
+
+| Command | Checks |
+| --- | --- |
+| `npm test` | Sign-in, sessions, permissions, settings, migrations, and change history |
+| `npm run check` | Types and common accessibility mistakes |
+| `npm run build` | The production build |
+| `npm run test:browser` | The production build in Edge, at phone and desktop sizes. Run the build first. |
+| `npm run advisories` | Known security problems in the packages |
+
+Tests use a temporary PostgreSQL and a small local sign-in provider. They never use the development database, the private files, or the real sign-in service. The temporary database is removed afterward. If a run is interrupted, the next one removes it.
+
+## Reset
+
+This deletes the local database, including its people and linked sign-ins, after asking you to confirm:
+
+```powershell
+npm run db:reset
+npm run try
+```
+
+The private files are kept. To remove everything that was installed or built, stop the database, then delete `node_modules`, `build`, `.svelte-kit`, `test-results`, and `.local`.
+
+## Real Sign-In, for Later
+
+Nobody needs this to try Foster Care. The real sign-in service is set up once, on the server, in build piece 1b.
+
+To use it on a development computer:
+
+1. Create a confidential client in the sign-in service, only for local development. Allow exactly this return address: `http://localhost:5173/sign-in/callback`.
+2. Run `npm run setup`. It creates any missing private files in `_private/foster-care`, outside this repository.
+3. Fill in the private files:
+
+   | File | What to enter |
+   | --- | --- |
+   | `local.env` | `OIDC_ISSUER` and `OIDC_CLIENT_ID` |
+   | `secrets/oidc_client_secret` | The client secret, and nothing else |
+   | `settings.yaml` | The organization's name and time zone. Replace the made-up name. |
+
+   Leave the three `database_..._password` files alone. They are filled in automatically.
+
+4. Start the database and the application:
+
+   ```powershell
+   npm run db:start
+   npm run dev
+   ```
+
+5. Sign in. An account that is not linked is shown a reference code. Link it with `npm run sign-in:link`.
+6. Press Ctrl+C to stop the application, then run `npm run db:stop`.
+
+## Structure
+
+| Location | Contents |
+| --- | --- |
+| `src/routes`, `src/lib/components` | Pages. No business rules. |
+| `src/lib/server/foster-care` | Foster Care services and permission checks |
+| `src/lib/server/platform` | Shared modules: people, sign-in, sessions, settings, database, and change history. They never use Foster Care code. |
+| `migrations` | Numbered SQL files. Add a new one instead of changing one that has been applied. |
+| `scripts` | Commands for this computer and for managing people |
+| `tests` | Unit tests, browser tests, and the test sign-in provider |
+
+## Database Accounts
+
+| Account | Can |
+| --- | --- |
+| `foster_care_app` | Use the tables. It can add change history but cannot edit or delete it. |
+| `platform_migration` | Create and change tables. Used only by migrations. |
+
+A third account, `postgres`, administers the local copy only.

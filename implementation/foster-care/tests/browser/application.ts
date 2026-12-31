@@ -1,0 +1,104 @@
+import { type ChildProcess, spawn } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { test as base, expect } from '@playwright/test';
+import type { ClientConfig, Pool } from 'pg';
+import { startCluster, stopCluster } from '../../scripts/postgres.ts';
+import { openDatabase } from '../../src/lib/server/platform/database.ts';
+import { TestSignInProvider } from '../support/sign-in-provider.ts';
+import { createTestDatabase, freePort, removeTestCluster, startTestCluster } from '../support/temporary-cluster.ts';
+
+const root = resolve(import.meta.dirname, '../..');
+
+/** The production build, running with its own database and sign-in provider. */
+export interface TestApplication {
+	origin: string;
+	provider: TestSignInProvider;
+	environment: Record<string, string>;
+	pool: Pool;
+	/** The migration account's connection. */
+	migration: ClientConfig;
+	/** Everything the application has written to its log. */
+	log(): string;
+	/** Runs an operator command, typing the given answers. */
+	command(name: string, answers: string[]): Promise<{ code: number | null; output: string }>;
+	stopDatabase(): Promise<void>;
+	startDatabase(): Promise<void>;
+}
+
+export const test = base.extend<object, { app: TestApplication }>({
+	app: [
+		async ({}, use, { parallelIndex }) => {
+			if (!existsSync(join(root, 'build/index.js'))) throw new Error('Build the application first: npm run build');
+			const cluster = await startTestCluster(`browser-${parallelIndex}`);
+			const port = await freePort();
+			const origin = `http://localhost:${port}`;
+			const provider = new TestSignInProvider(`${origin}/sign-in/callback`);
+			let pool: Pool | undefined;
+			let server: ChildProcess | undefined;
+			try {
+				await provider.start();
+				const { app, migration, name } = await createTestDatabase(cluster, { migrated: true });
+				pool = openDatabase(app);
+				const files = join(cluster.directory, 'private');
+				mkdirSync(files);
+				writeFileSync(join(files, 'password'), cluster.appPassword);
+				writeFileSync(join(files, 'secret'), provider.clientSecret);
+				copyFileSync(join(root, 'config/settings.example.yaml'), join(files, 'settings.yaml'));
+				const environment: Record<string, string> = {
+					...(process.env as Record<string, string>),
+					HOST: 'localhost',
+					PORT: String(port),
+					ORIGIN: origin,
+					DATABASE_HOST: '127.0.0.1',
+					DATABASE_PORT: String(cluster.port),
+					DATABASE_NAME: name,
+					DATABASE_APP_USER: app.user,
+					DATABASE_APP_PASSWORD_FILE: join(files, 'password'),
+					OIDC_ISSUER: provider.issuer,
+					OIDC_CLIENT_ID: provider.clientId,
+					OIDC_CLIENT_SECRET_FILE: join(files, 'secret'),
+					SETTINGS_FILE: join(files, 'settings.yaml')
+				};
+				let output = '';
+				server = spawn(process.execPath, ['build'], { cwd: root, env: environment });
+				server.stdout?.on('data', (chunk) => (output += chunk));
+				server.stderr?.on('data', (chunk) => (output += chunk));
+				await expect
+					.poll(() => fetch(`${origin}/health`).then((r) => r.status, () => 0), { timeout: 15_000 })
+					.toBe(200);
+				await use({
+					origin,
+					provider,
+					environment,
+					pool,
+					migration,
+					log: () => output,
+					command: (command, answers) => runNode(['scripts/manage.ts', command], environment, answers),
+					stopDatabase: () => stopCluster(cluster.directory, 'immediate'),
+					startDatabase: () => startCluster(cluster)
+				});
+			} finally {
+				server?.kill();
+				await pool?.end();
+				await provider.stop();
+				await removeTestCluster(cluster.directory);
+			}
+		},
+		{ scope: 'worker', timeout: 90_000 }
+	],
+	baseURL: async ({ app }, use) => use(app.origin)
+});
+
+export { expect };
+
+export function runNode(args: string[], environment: Record<string, string>, answers: string[] = []) {
+	return new Promise<{ code: number | null; output: string }>((resolve) => {
+		const child = spawn(process.execPath, args, { cwd: root, env: environment, timeout: 15_000 });
+		let output = '';
+		child.stdout.on('data', (chunk) => (output += chunk));
+		child.stderr.on('data', (chunk) => (output += chunk));
+		child.on('close', (code) => resolve({ code, output }));
+		child.stdin.end(answers.map((answer) => `${answer}\n`).join(''));
+	});
+}

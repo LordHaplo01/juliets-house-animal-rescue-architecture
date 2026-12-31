@@ -1,0 +1,22 @@
+# Installed packages and generated files
+node_modules/
+build/
+.svelte-kit/
+test-results/
+playwright-report/
+
+# Local PostgreSQL data, logs, and temporary test databases
+.local/
+
+# Private configuration belongs outside this repository. These lines are a safety net.
+*.env
+!config/local-defaults.env
+secrets/
+settings*.yaml
+!config/settings.example.yaml
+*.pem
+*.key
+
+# The repository ignores *.svg and *.png. The application's own icons are needed.
+!static/**/*.svg
+!static/**/*.png
