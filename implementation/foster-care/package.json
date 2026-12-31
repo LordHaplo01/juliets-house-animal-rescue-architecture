@@ -12,6 +12,7 @@
   },
   "scripts": {
     "try": "node scripts/try.ts",
+    "move": "node scripts/move.ts",
     "try:reset": "node scripts/try-reset.ts",
     "setup": "node scripts/setup.ts",
     "db:start": "node scripts/database.ts start",

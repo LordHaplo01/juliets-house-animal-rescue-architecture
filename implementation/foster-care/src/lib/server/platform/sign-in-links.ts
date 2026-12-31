@@ -37,6 +37,37 @@ export async function rememberUnlinkedAccount(pool: Pool, account: Account, now 
 	return rows[0].reference_code;
 }
 
+/**
+ * After a record is moved to a server, links the first account that signs in to the
+ * person whose record it is. It works once. The sign-in provider must allow only that person.
+ */
+export async function claimFirstSignIn(pool: Pool, account: Account): Promise<{ id: string; active: boolean } | null> {
+	return transaction(pool, async (tx) => {
+		const { rows } = await tx.query(
+			`UPDATE platform.first_sign_in f SET used_at = now() FROM platform.person p
+			 WHERE f.used_at IS NULL AND p.id = f.person_id AND p.active
+				AND NOT EXISTS (SELECT FROM platform.sign_in_identity i WHERE i.person_id = p.id)
+			 RETURNING p.id, p.active`
+		);
+		const person: { id: string; active: boolean } | undefined = rows[0];
+		if (!person) return null;
+		await tx.query(`INSERT INTO platform.sign_in_identity (issuer, subject, person_id) VALUES ($1, $2, $3)`, [
+			account.issuer,
+			account.subject,
+			person.id
+		]);
+		await tx.query(`DELETE FROM platform.unlinked_sign_in WHERE issuer = $1 AND subject = $2`, [account.issuer, account.subject]);
+		await recordChange(tx, {
+			actor: { kind: 'system' },
+			entity: 'person',
+			entityId: person.id,
+			action: 'first sign-in linked',
+			after: account
+		});
+		return person;
+	});
+}
+
 /** Links the account behind a reference code to a person. Each code works once. */
 export async function linkSignIn(
 	pool: Pool,

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Client } from 'pg';
 import { afterAll, beforeAll } from 'vitest';
 import { withClient } from '../../scripts/postgres.ts';
 import { addAnimal, type AnimalFields } from '../../src/lib/server/foster-care/animals.ts';
@@ -39,6 +40,8 @@ export function useFosterCare() {
 		resources: context,
 		directory,
 		files: (folder: string) => readdirSync(join(directory, folder)),
+		/** Runs work with the migration account. */
+		owner: <T>(work: (client: Client) => Promise<T>) => withClient(db.connections.migration, work),
 		/** Prepares something the application account is not allowed to do. */
 		asOwner: (sql: string, values: unknown[]) => withClient(db.connections.migration, (client) => client.query(sql, values)),
 		async person(...roles: Role[]): Promise<Person> {

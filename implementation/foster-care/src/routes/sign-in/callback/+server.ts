@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import { application } from '#lib/server/platform/application.ts';
 import { describeError, log } from '#lib/server/platform/log.ts';
 import { endSession, startSession } from '#lib/server/platform/sessions.ts';
-import { findLinkedPerson, rememberUnlinkedAccount } from '#lib/server/platform/sign-in-links.ts';
+import { claimFirstSignIn, findLinkedPerson, rememberUnlinkedAccount } from '#lib/server/platform/sign-in-links.ts';
 import { decodeAttempt, SignInFailedError, SignInUnavailableError } from '#lib/server/platform/sign-in.ts';
 import { attemptCookie, referenceCookie, sessionCookie } from '#lib/server/web/cookies.ts';
 import type { RequestHandler } from './$types';
@@ -30,7 +30,7 @@ export const GET: RequestHandler = async ({ url, cookies, getClientAddress }) =>
 	});
 	if (typeof result === 'string') redirect(303, `/sign-in?message=${result}`);
 
-	const person = await findLinkedPerson(database, result);
+	const person = (await findLinkedPerson(database, result)) ?? (await claimFirstSignIn(database, result));
 	if (!person) {
 		const reference = await rememberUnlinkedAccount(database, result);
 		log('warn', 'sign_in_refused', { reason: 'not linked', reference });

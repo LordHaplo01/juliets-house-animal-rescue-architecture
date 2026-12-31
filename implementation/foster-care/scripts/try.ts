@@ -67,13 +67,14 @@ async function start(): Promise<void> {
 
 	const { loadLocalEnvironment } = await import('./environment.ts');
 	const { completeSettingsFile, createPrivateFiles } = await import('./private-files.ts');
+	const { askForName } = await import('./prompt.ts');
 	const database = await import('./local-database.ts');
 	const { TestSignInProvider } = await import('../tests/support/sign-in-provider.ts');
 	const { readConfiguration } = await import('../src/lib/server/platform/configuration.ts');
 	const { loadSettings } = await import('../src/lib/server/platform/settings.ts');
 
 	createPrivateFiles();
-	await completeSettingsFile(() => askFor("What is your rescue's name?", 80), Intl.DateTimeFormat().resolvedOptions().timeZone);
+	await completeSettingsFile(() => askForName("What is your rescue's name?", 80), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 	const provider = new TestSignInProvider(`${address}/sign-in/callback`);
 	provider.subject = 'made-up-foster';
@@ -116,17 +117,6 @@ async function start(): Promise<void> {
 	if (!health.ok) throw new Error('The health check failed.');
 }
 
-/** Answers go only into the private files and the local database. */
-async function askFor(question: string, most: number): Promise<string> {
-	const { ask } = await import('./prompt.ts');
-	for (;;) {
-		const [answer = ''] = await ask([`\n${question} `]);
-		const name = answer.replace(/\s+/g, ' ');
-		if (name && name.length <= most) return name;
-		say(`Type a name of up to ${most} characters, then press Enter.`);
-	}
-}
-
 /** The first run asks for a name. Later runs find the same person. */
 async function findOrAddFoster(
 	configuration: import('../src/lib/server/platform/configuration.ts').DatabaseConfiguration,
@@ -137,15 +127,14 @@ async function findOrAddFoster(
 	const { addPerson, giveRole, listPeople } = await import('../src/lib/server/platform/people.ts');
 	const links = await import('../src/lib/server/platform/sign-in-links.ts');
 	const operator = { kind: 'operator' } as const;
-	// Earlier versions used this made-up name without asking.
-	const placeholder = 'Sunny Example';
-	const askName = () => askFor('What should Foster Care call you?', 60);
+	const { askForName, madeUpName } = await import('./prompt.ts');
+	const askName = () => askForName('What should Foster Care call you?', 60);
 	const pool = openDatabase(configuration);
 	try {
 		const linked = await links.findLinkedPerson(pool, account);
 		const people = await listPeople(pool);
 		if (linked) {
-			if (people.find((person) => person.id === linked.id)?.name === placeholder) await rename(linked.id, await askName());
+			if (people.find((person) => person.id === linked.id)?.name === madeUpName) await rename(linked.id, await askName());
 			return;
 		}
 		const name = await askName();

@@ -4,7 +4,7 @@ The Foster Care web experience described in the [Solution Design](../../docs/sol
 
 ## Status
 
-Build pieces 1a and 2 are built. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates, care status, and care schedules are not built yet, and nothing is deployed.
+Build pieces 1a and 2 are built. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates, care status, and care schedules are not built yet. The server version is prepared, and nothing is deployed.
 
 ## Try It
 
@@ -34,6 +34,30 @@ To change the rescue's name later, edit `name` in `_private/foster-care/settings
 
 To delete every animal and photo, stop Foster Care and run `npm run try:reset`. It asks you to type `DELETE`, saves one more copy first, and keeps people.
 
+## Move to the Server
+
+Close Foster Care, then run:
+
+```powershell
+npm run move
+```
+
+It saves a dated copy, then packs your animals, photos, history, and settings into one file, `_private/foster-care/move/foster-care-record.gz`. The file is private and not encrypted. Nothing on this computer is removed.
+
+The server imports the file at its first start, only into an empty database, and checks that everything arrived. The first person to sign in there is connected to your existing record, once. After that, use only the server.
+
+## Server
+
+The image is built on the server from a commit, by the [Dockerfile](Dockerfile). Every test runs during the build, and a failed test means there is no image. See [Build and Deployment](../../docs/solution-design/foster-care.md#build-and-deployment).
+
+| File in `server` | Purpose |
+| --- | --- |
+| `prepare.ts` | Creates private folders and any missing passwords |
+| `migrate.ts` | Creates accounts, applies migrations, and imports a moved record |
+| `backup.sh` | Saves the database, photos, and settings every night |
+| `check-restore.sh` | Restores the newest backup into a temporary copy, compares everything, and removes the copy |
+| `test-backup.sh` | Tests the last two during the build |
+
 ## Manage People
 
 These commands need the database, so keep `npm run try` running and use a second PowerShell window. Each one asks for what it needs. Changes are recorded in the change history.
@@ -61,6 +85,8 @@ To check another file, add its path: `node scripts/check-settings.ts path\to\fil
 The application refuses to start if a setting is wrong. It names the setting but never prints the value. [The example](config/settings.example.yaml) has placeholders only. Restart the application after a change.
 
 ## Test
+
+The server runs all of these while it builds the image. On a development computer, test only what changed, for example `node scripts/tool.ts vitest run tests/unit/move.test.ts`.
 
 ```powershell
 npm test
@@ -93,7 +119,7 @@ The private files are kept. To remove everything that was installed or built, st
 
 ## Real Sign-In, for Later
 
-Nobody needs this to try Foster Care. The real sign-in service is set up once, on the server, in build piece 1b.
+Nobody needs this to try Foster Care. The real sign-in service is set up once, on the server.
 
 To use it on a development computer:
 
@@ -128,6 +154,7 @@ To use it on a development computer:
 | `src/lib/server/platform` | Shared modules: people, sign-in, sessions, settings, database, and change history. They never use Foster Care code. |
 | `migrations` | Numbered SQL files. Add a new one instead of changing one that has been applied. |
 | `scripts` | Commands for this computer and for managing people |
+| `server` | Programs that run only on the server |
 | `tests` | Unit tests, browser tests, and the test sign-in provider |
 
 ## Database Accounts
@@ -136,5 +163,6 @@ To use it on a development computer:
 | --- | --- |
 | `foster_care_app` | Use the tables. It can add change history but cannot edit or delete it. |
 | `platform_migration` | Create and change tables. Used only by migrations. |
+| `platform_backup` | Read everything and change nothing. Only on the server, for the nightly copy. |
 
-A third account, `postgres`, administers the local copy only.
+The `postgres` account administers the database. The application never uses it.

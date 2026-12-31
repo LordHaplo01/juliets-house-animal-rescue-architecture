@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { withClient } from '../../scripts/postgres.ts';
+import { addPerson } from '../../src/lib/server/platform/people.ts';
 import { expect, runNode, test } from './application.ts';
 import { linkedPerson, newAccount, signIn } from './people.ts';
 
@@ -44,6 +45,22 @@ test('a new account is refused, linked by command, signed in, and signed out', a
 	);
 	expect(rows.map((row) => row.action)).toEqual(['added', 'role given', 'sign-in linked']);
 	expect(rows.every((row) => row.actor_kind === 'operator')).toBe(true);
+});
+
+test('after a move, the first account to sign in is connected, and the next one is refused', async ({ app, page, context }) => {
+	const name = `Moved Foster ${test.info().project.name}`;
+	const id = await addPerson(app.pool, { name }, { kind: 'operator' });
+	await withClient(app.migration, async (client) => {
+		await client.query('DELETE FROM platform.first_sign_in');
+		await client.query('INSERT INTO platform.first_sign_in (person_id) VALUES ($1)', [id]);
+	});
+	await signIn(page);
+	await expect(page.getByRole('heading', { name: `Hello, ${name}` })).toBeVisible();
+
+	await context.clearCookies();
+	newAccount(app);
+	await page.goto('/sign-in/start');
+	await expect(page.getByRole('heading', { name: "Your account isn't connected yet" })).toBeVisible();
 });
 
 test('the command to end sessions signs a person out', async ({ app, page }) => {

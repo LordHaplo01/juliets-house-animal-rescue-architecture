@@ -306,6 +306,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a and 2 are built. Piece 1b, deployment, is next.
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a and 2 are built. Piece 1b, deployment, is prepared but not deployed.
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first.
 3. Add workflow and sequence diagrams as the design is settled.

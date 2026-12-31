@@ -77,6 +77,14 @@ export async function stop(): Promise<void> {
 	console.log('PostgreSQL is stopped.');
 }
 
+export const exists = () => clusterExists(directory);
+
+/** Runs work with the migration account, which owns every table. */
+export async function asOwner<T>(work: (client: Client) => Promise<T>): Promise<T> {
+	const passwords = readPasswords();
+	return withClient(connection(cluster(passwords.admin), accounts.migration, passwords.migration), work);
+}
+
 export const clusterIsRunning = () => isRunning(directory);
 
 /** Saves a dated copy outside this repository and keeps the last ten. Stops PostgreSQL first if it was left running. */
@@ -88,8 +96,7 @@ export async function saveLocalCopy(): Promise<string | undefined> {
 
 /** The application account can't change a name, so this uses the migration account. */
 export async function renamePerson(id: string, name: string): Promise<void> {
-	const passwords = readPasswords();
-	await withClient(connection(cluster(passwords.admin), accounts.migration, passwords.migration), (client) =>
+	await asOwner((client) =>
 		client.query(
 			`WITH earlier AS (SELECT name FROM platform.person WHERE id = $1),
 				renamed AS (UPDATE platform.person SET name = $2 WHERE id = $1 RETURNING id)

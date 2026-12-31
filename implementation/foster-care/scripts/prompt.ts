@@ -24,6 +24,19 @@ export async function ask(questions: Question[]): Promise<string[]> {
 	return answers;
 }
 
+/** The name earlier versions used without asking. */
+export const madeUpName = 'Sunny Example';
+
+/** Asks until there is a usable name. Answers go only into the private files and the database. */
+export async function askForName(question: string, most: number): Promise<string> {
+	for (;;) {
+		const [answer = ''] = await ask([`\n${question} `]);
+		const name = answer.replace(/\s+/g, ' ');
+		if (name && name.length <= most) return name;
+		process.stdout.write(`Type a name of up to ${most} characters, then press Enter.\n`);
+	}
+}
+
 export function numbered(items: string[]): string {
 	return items.map((item, index) => `  ${index + 1}. ${item}`).join('\n');
 }

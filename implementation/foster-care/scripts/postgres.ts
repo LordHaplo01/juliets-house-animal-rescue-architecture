@@ -7,16 +7,22 @@ import pg from 'pg';
 
 /**
  * Runs real PostgreSQL 18 from the embedded-postgres development package. It is
- * for local development and tests only. The server uses the official container.
+ * for local development and tests only. The server uses the official container, and
+ * only creates its accounts and database with the functions below.
  */
-export interface Cluster {
-	directory: string;
+export interface Server {
+	/** This computer, unless another one is named. */
+	host?: string;
 	port: number;
 	adminPassword: string;
 }
 
+export interface Cluster extends Server {
+	directory: string;
+}
+
 export const databaseName = 'volunteer_platform';
-export const accounts = { app: 'foster_care_app', migration: 'platform_migration' } as const;
+export const accounts = { app: 'foster_care_app', migration: 'platform_migration', backup: 'platform_backup' } as const;
 
 const admin = 'postgres';
 
@@ -76,7 +82,7 @@ export async function isRunning(directory: string): Promise<boolean> {
  * Creates the two accounts the design requires, or updates their passwords.
  * Neither can create databases or accounts.
  */
-export async function createAccounts(cluster: Cluster, passwords: { app: string; migration: string }): Promise<void> {
+export async function createAccounts(cluster: Server, passwords: { app: string; migration: string }): Promise<void> {
 	await withClient(connection(cluster, admin, cluster.adminPassword, 'postgres'), async (client) => {
 		for (const account of ['app', 'migration'] as const) {
 			const { rowCount } = await client.query('SELECT FROM pg_roles WHERE rolname = $1', [accounts[account]]);
@@ -90,7 +96,7 @@ export async function createAccounts(cluster: Cluster, passwords: { app: string;
 }
 
 /** Creates a database that the migration account owns. The application account can only connect. */
-export async function createDatabase(cluster: Cluster, name = databaseName): Promise<void> {
+export async function createDatabase(cluster: Server, name = databaseName): Promise<void> {
 	await withClient(connection(cluster, admin, cluster.adminPassword, 'postgres'), async (client) => {
 		const { rowCount } = await client.query('SELECT FROM pg_database WHERE datname = $1', [name]);
 		if (rowCount) return;
@@ -101,8 +107,8 @@ export async function createDatabase(cluster: Cluster, name = databaseName): Pro
 	});
 }
 
-export function connection(cluster: Cluster, user: string, password: string, database = databaseName) {
-	return { host: '127.0.0.1', port: cluster.port, user, password, database };
+export function connection(cluster: Server, user: string, password: string, database = databaseName) {
+	return { host: cluster.host ?? '127.0.0.1', port: cluster.port, user, password, database };
 }
 
 export async function withClient<T>(options: pg.ClientConfig, work: (client: pg.Client) => Promise<T>): Promise<T> {

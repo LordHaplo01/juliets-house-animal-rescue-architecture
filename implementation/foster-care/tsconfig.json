@@ -8,6 +8,6 @@
     "strict": true,
     "types": ["node", "$app/types"]
   },
-  "include": ["src", "scripts", "tests", "*.ts"],
+  "include": ["src", "scripts", "server", "tests", "*.ts"],
   "exclude": ["node_modules", "build"]
 }

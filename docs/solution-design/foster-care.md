@@ -8,7 +8,7 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Pieces 1a and 2 are built and have local automated tests. Nothing is deployed. Steps 2 to 4 each need their own approved design.
+Approved for step 1 on 2026-12-30. Pieces 1a and 2 are built. Piece 1b, deployment, is prepared but not deployed. All tests run in the server's image build, which has not run yet. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -450,7 +450,7 @@ The application uses the OpenID Connect authorization code flow with PKCE.
 
 **Authentik setup**
 
-- Create a confidential client with a signing key selected.
+- Create a confidential client with a signing key selected and only the authorization code grant allowed.
 - Enter the exact redirect address. If the field is left empty, Authentik accepts the first address used.
 - Limit the application to approved people.
 - Use a separate client for local development, so the deployed client accepts only its own address.
@@ -621,7 +621,7 @@ Settings are in one YAML file outside the repository. It is mounted read-only an
 - Every urgent choice must have a contact. A missing contact is an error, not a blank screen.
 - Identifiers for metrics, choices, and rules are permanent. Labels can change. Something no longer used is retired, not deleted.
 - Changes take effect after a restart. The application records when settings change and keeps a copy of the rules, but not the contacts.
-- Passwords and client secrets are not settings. They are supplied as Docker Compose secrets.
+- Passwords and client secrets are not settings. They are files in the server's private folder, each readable only by the services that need it.
 
 ---
 
@@ -666,18 +666,20 @@ This is the first use of the planned Audit Service. It is a shared module that l
 
 ## Backup
 
-The operator's existing backup tool makes the backups. Foster Care adds a nightly database dump and does not need a tool of its own.
+The stack saves a copy into its own backups folder every night. The operator's existing backup tool then copies that folder elsewhere.
 
 | Item | Method |
 | --- | --- |
-| Database | Nightly `pg_dump` in custom format, saved to a private folder that the backup tool copies. Roles are exported separately because `pg_dump` does not include them. |
-| Photos | The photo folder, copied by the backup tool **after** the dump finishes |
-| Settings and secrets | Encrypted copy whenever they change, stored apart from the data |
+| Database | `pg_dump` in custom format, with a list of every table's row count and fingerprint from the same moment |
+| Photos | New photo files are copied **after** the dump, and all of them are checked against the database |
+| Settings | Copied with each dump |
+| Passwords | Not in the copy. The migration step sets new ones for every account. |
 
 - Copying photos after the database means every photo listed in the backup has a file. Stored files are never changed, only added.
 - A copy of the live database folder is not a substitute for the dump.
-- A failed dump never replaces the last good one, and it alerts the operator.
-- Backups are encrypted. The encryption key is also kept somewhere other than the server, because a backup cannot be restored without it.
+- A failed dump never replaces a good one, and the backup service then becomes unhealthy, which alerts the operator.
+- The backup account can read everything and change nothing.
+- The stack keeps 14 nights. The existing backup tool keeps the longer history, encrypts it, and its key is also kept somewhere other than the server.
 - **An off-site copy is required before anyone other than the first foster relies on Foster Care.** Until then, losing the server and its backup together would lose the record.
 
 Targets:
@@ -691,14 +693,17 @@ PostgreSQL's documentation advises that `pg_dump` is generally not the right cho
 
 ## Restore Test
 
-**The first real animal is not added on the server until a restore has succeeded.** Repeat the test every three months and before a major database upgrade.
+**No new animal is added on the server until a restore has succeeded.** The moved record is checked first, while the foster's computer still has its own copy. Repeat the test every three months and before a major database upgrade.
 
-1. Start an empty, isolated copy of the application and database with no connection to live services.
-2. Restore the database, photos, and settings from the backup alone.
-3. Compare record counts with the counts saved at backup time.
-4. Check that every photo record has a file with a matching checksum.
-5. Open a current animal, a past animal, and a weight chart.
-6. Record the date, duration, and problems privately, then securely delete the copy.
+One command does steps 1 to 4 and reports the result:
+
+1. Start a separate temporary database that nothing else can reach.
+2. Restore the newest dump into it, and copy the backed-up photos beside it.
+3. Compare every table's row count and fingerprint with those saved at backup time.
+4. Check that every photo record has a file with a matching checksum, then remove the temporary copy.
+5. Record the date and any problems privately.
+
+It never connects to the real database or changes the real photos. It proves that the backup is whole, not that the application runs on it, so practice a full recovery as well before others rely on Foster Care.
 
 ---
 
@@ -748,22 +753,37 @@ Tests use made-up animals and photos created for testing. Real records, photos, 
 
 # Build and Deployment
 
-An operator builds the image by hand on the server, not on a development computer. Automated builds come [later](#automated-builds).
+The server builds the image from a commit, through its deployment tool, Komodo. Nothing is built or fully tested on a development computer.
 
-1. On the server, start from a temporary, clean copy of a reviewed commit, with no uncommitted changes.
-2. Run all tests and the advisory check. Stop if any fail.
-3. Build the image in stages, so the result contains no development tools, settings, or secrets.
-4. Tag the image with the commit and store it in the existing Git server's image registry. Record the commit and the image digest.
-5. In a separate, approved change, name the image by its digest in the Docker Compose repository, so the content cannot change unnoticed.
-6. Back up the database, run migrations as a separate task, and then start the application.
+1. An operator chooses a reviewed commit. Komodo makes a clean copy of it on the server.
+2. The image is built in stages. All tests, the type check, and the advisory check run inside the build, with a real PostgreSQL and a real browser.
+3. The last stage needs the results of the test stages. **If anything fails, there is no image, so nothing can be released.** The running version is not touched.
+4. The finished image contains no development tools, settings, or secrets. Its tag is the commit.
+5. The Docker Compose repository names that tag in a separate, approved change. The tag is never downloaded, only built on this server.
 
-**Registry.** The Git server's official documentation, checked on 2026-12-30, confirms that it includes a registry for standard container images. Images belong to an account or organization, not to a repository, and are public if that owner is public. Store the image under a private owner, and confirm that it cannot be downloaded without signing in. Keep at least the previous image, and make sure any cleanup rule does not remove it.
+**No registry.** There is one server, so the image stays on it. Any version can be built again from its commit. Add a registry when a second server needs the image.
 
-**No automatic image updates.** The application and its database are excluded from automatic image updates. The exclusion is set on both services in the Docker Compose repository and checked in piece 1b. The operator updates them deliberately, after a backup, and reviews available updates every month so that security fixes are not missed.
+**The stack**
 
-**Going back.** Name the earlier image. Migrations must therefore keep working with the previous version.
+| Service | Purpose |
+| --- | --- |
+| Prepare | Runs once at each start. Creates private folders and any missing passwords. It is the only step that runs as root, and it has no network. |
+| Database | PostgreSQL 18, reachable only inside the stack |
+| Migrate | Runs once at each start. Updates accounts, applies migrations, and imports a moved record if the database is empty. |
+| Application | Starts only after the migration succeeds |
+| Backup | Saves a nightly copy. It reports itself as unhealthy if there is no good copy from the last 36 hours. |
 
-The Docker Compose repository remains the only way to deploy. The copy of the source is used only to build the image. The application never runs from it, and it is removed afterward. The public address is set when the application starts, so another organization can use the same image.
+- Nobody invents or copies a database password. The one value that comes from outside is the sign-in client's identifier and secret.
+- All data and passwords are in the stack's private folder. The application can read only its own password and the client secret.
+- The application's file system is read-only, except for photos and temporary files.
+
+**Permission to build.** Komodo reaches Docker through a restricted proxy. Docker's current builder needs two routes, `/grpc` and `/session`, that such a proxy blocks unless they are turned on.
+
+**No automatic image updates.** Every service in the stack is excluded from automatic image updates. The operator updates them deliberately, after a backup, and reviews available updates every month so that security fixes are not missed.
+
+**Going back.** Name the earlier tag. Migrations must therefore keep working with the previous version.
+
+The Docker Compose repository remains the only way to deploy. The public address is set when the application starts, so another organization can use the same image. It is not recorded in this repository.
 
 ---
 
@@ -771,11 +791,12 @@ The Docker Compose repository remains the only way to deploy. The copy of the so
 
 The foster began using the local copy for real animals on 2026-12-31. **Those animals, photos, and their history must move to the server in piece 1b. They are not entered again.**
 
-1. Stop the local application and save a final copy.
-2. Move the whole database with a dump and restore, so identifiers, dates, and change history stay the same. Copy the photo folder, including originals.
-3. Link the foster's real sign-in to the existing person, and remove the local test sign-in.
-4. Compare record counts and photo checksums with the local copy, and open several animals.
-5. Use only the server from then on. Keep the local copy until a server backup has been restored successfully.
+1. One command on the foster's computer saves a dated copy and packs people, animals, photos, history, and settings into one file. Identifiers, dates, and history stay the same.
+2. The operator copies the file into the stack's private folder.
+3. At the first start, the migration step imports it, only if the database is empty. It compares every table and photo with totals recorded in the file. If anything differs, the database stays empty and the application does not start.
+4. Use only the server from then on. Keep the local copy until a server backup has been restored successfully and the foster agrees.
+
+The test sign-in and local sessions are not moved. Instead, **the first account to sign in on the server is connected to the foster's existing person, once.** This is safe only because the sign-in service allows nobody else to use the application, so that rule must be in place first. It is recorded in the change history. Everyone after that is connected with a reference code.
 
 Until the move, the local database and photos are kept in the operator's private folder, outside the repository. Each local start saves a dated copy there and keeps the last 10. Nothing deletes local records automatically.
 
@@ -846,7 +867,7 @@ The Health Director or an Administrator will be able to adjust a rescue rule for
 
 ## Automated Builds
 
-An approved commit would trigger the tests and build, and store the image in the same registry. Deployment would still be a separate, approved change. This needs approval for a build service.
+An approved commit would trigger the same build without an operator starting it. Deployment would still be a separate, approved change. This needs approval for a build service.
 
 ---
 
@@ -858,7 +879,7 @@ An approved commit would trigger the tests and build, and store the image in the
 | --- | --- |
 | How do Foster Care and Laundry share the platform address? | Foster Care has its own address on the same domain, and Laundry stays where it is. This keeps their sessions and stored files apart. The address is not recorded in this repository. |
 | Is video included? | Not in step 1. Decide right after Requests by email work. Start from one clip for each update, 30 seconds and 100 MB, converted to 720p in a separate process. |
-| How is the image built and deployed? | By hand, as described in [Build and Deployment](#build-and-deployment) |
+| How is the image built and deployed? | On the server, from a commit, with every test inside the build. Changed on 2026-12-31 from a build by hand with a registry. See [Build and Deployment](#build-and-deployment). |
 | Who adjusts a rescue rule before the Health Director joins? | Nobody. A foster can add a more frequent reminder. |
 | Who can edit a record and see adoption details after a transfer to another foster? | The new foster takes over both. Administrators keep their access, and the Health Director can still edit. The earlier foster can view the record, but not adoption details. |
 | How long are records and original photos kept? | Until the organization sets a policy. Storage is reviewed every three months. |
@@ -871,6 +892,7 @@ An approved commit would trigger the tests and build, and store the image in the
 | Urgent choices and contacts, confirmed in writing | The Health Director and an Administrator | Piece 3 |
 | Rescue rules and growth targets, confirmed in writing. Until then there are no rules, not guessed ones. | The Health Director and an Administrator | Piece 6 |
 | A check that the daily windows suit the foster: 05:00 once a day, and 05:00 and 17:00 twice a day | The foster | Piece 6 |
+| Written steps for a full recovery from a backup, tried once | The operator | Anyone other than the first foster relies on Foster Care |
 | An off-site backup copy | The operator | Anyone other than the first foster relies on Foster Care |
 
 ---
