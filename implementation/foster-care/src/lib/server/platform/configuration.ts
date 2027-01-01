@@ -40,6 +40,11 @@ export function readDatabaseConfiguration(environment: Environment): DatabaseCon
 	return collect((read) => database(read), environment);
 }
 
+/** The same database, for the account that applies migrations. Only the server's start command uses this. */
+export function readMigrationConfiguration(environment: Environment, user: string): DatabaseConfiguration {
+	return collect((read) => ({ ...place(read), user, password: read.secret('DATABASE_MIGRATION_PASSWORD_FILE') }), environment);
+}
+
 /** Reads everything the application needs, reporting all problems together. */
 export function readConfiguration(environment: Environment): Configuration {
 	return collect(
@@ -49,7 +54,7 @@ export function readConfiguration(environment: Environment): Configuration {
 			signIn: {
 				issuer: read.address('OIDC_ISSUER'),
 				clientId: read.text('OIDC_CLIENT_ID'),
-				clientSecret: read.secret('OIDC_CLIENT_SECRET_FILE')
+				clientSecret: read.secretOrFile('OIDC_CLIENT_SECRET')
 			},
 			settingsFile: read.text('SETTINGS_FILE'),
 			photoDirectory: read.text('PHOTO_DIRECTORY')
@@ -69,11 +74,15 @@ export function checkBodySizeLimit(environment: Environment, maximumMegabytes: n
 	if (bytes < needed * 1024 ** 2) throw new ConfigurationError([`BODY_SIZE_LIMIT must be ${needed}M or more.`]);
 }
 
+const place = (read: Reader) => ({
+	host: read.text('DATABASE_HOST'),
+	port: read.port('DATABASE_PORT'),
+	database: read.text('DATABASE_NAME')
+});
+
 function database(read: Reader): DatabaseConfiguration {
 	return {
-		host: read.text('DATABASE_HOST'),
-		port: read.port('DATABASE_PORT'),
-		database: read.text('DATABASE_NAME'),
+		...place(read),
 		user: read.text('DATABASE_APP_USER'),
 		password: read.secret('DATABASE_APP_PASSWORD_FILE')
 	};
@@ -131,6 +140,15 @@ class Reader {
 			return fallback;
 		}
 		return url;
+	}
+
+	/** Takes a secret from the variable itself, or else from the file named by the variable that ends in _FILE. */
+	secretOrFile(name: string): string {
+		const value = this.#environment[name]?.trim();
+		if (value) return value;
+		if (this.#environment[`${name}_FILE`]?.trim()) return this.secret(`${name}_FILE`);
+		this.problems.push(`${name} or ${name}_FILE is blank.`);
+		return '';
 	}
 
 	/** Reads a secret from the file that the variable names. */

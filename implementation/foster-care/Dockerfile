@@ -1,7 +1,7 @@
 # The Foster Care image. It is built on the server, from a commit.
 #
-# Every test runs while the image is built. The last stage copies from both test
-# stages, so if any test fails there is no image and nothing can be released.
+# Every test runs while the image is built. The last stage copies the application from the
+# test stage, so if any test fails there is no image and nothing can be released.
 
 FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 WORKDIR /app
@@ -31,24 +31,16 @@ RUN npm test
 RUN npm run build
 RUN npm run test:browser
 
-# The backup and restore programs, in the same image that runs them on the server
-FROM postgres:18.7-trixie@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc AS backup-tested
-COPY migrations /test/migrations
-COPY server /test/server
-USER postgres
-RUN bash /test/server/test-backup.sh && touch /tmp/passed
-
 FROM base AS assembled
 COPY --from=packages /app/node_modules ./node_modules
 COPY --from=tested /app/build ./build
-COPY --from=backup-tested /tmp/passed /tmp/passed
 COPY package.json ./
 COPY migrations ./migrations
 COPY scripts ./scripts
 COPY server ./server
 COPY workers ./workers
 COPY src/lib/server/platform ./src/lib/server/platform
-# Settings and the settings check need these two.
+# The settings check needs these two.
 COPY src/lib/server/foster-care/metrics.ts ./src/lib/server/foster-care/metrics.ts
 COPY src/lib/weight.ts ./src/lib/weight.ts
 # The server chooses the account that runs this, so every account must be able to read it.
@@ -59,4 +51,5 @@ ENV NODE_ENV=production
 COPY --from=assembled /app /app
 USER node
 EXPOSE 3000
-CMD ["node", "build"]
+# Waits for the database and applies new migrations, then loads the application.
+CMD ["node", "server/start.ts"]

@@ -44,6 +44,14 @@ test('reads configuration, with secrets from files', () => {
 	expect(configuration.signIn.issuer.href).toBe(valid.OIDC_ISSUER);
 });
 
+test('accepts the client secret directly, and the file is then not needed', () => {
+	const { OIDC_CLIENT_SECRET_FILE: _, ...others } = valid;
+	expect(readConfiguration({ ...others, OIDC_CLIENT_SECRET: ' direct-secret ' }).signIn.clientSecret).toBe('direct-secret');
+	// A blank value is the same as none, so the file is used.
+	expect(readConfiguration({ ...valid, OIDC_CLIENT_SECRET: '' }).signIn.clientSecret).toBe('private-secret');
+	expect(problems(() => readConfiguration(others))).toBe('OIDC_CLIENT_SECRET or OIDC_CLIENT_SECRET_FILE is blank.');
+});
+
 test('lists every missing value together', () => {
 	const message = problems(() => readConfiguration({}));
 	for (const name of Object.keys(valid)) expect(message).toContain(`${name} is blank.`);

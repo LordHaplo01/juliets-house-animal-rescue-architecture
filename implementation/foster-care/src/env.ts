@@ -13,6 +13,7 @@ export const variables = defineEnvVars({
 	DATABASE_APP_PASSWORD_FILE: { schema: checkedAtStart, description: 'A file that holds the password' },
 	OIDC_ISSUER: { schema: checkedAtStart, description: 'The sign-in provider, exactly as it names itself' },
 	OIDC_CLIENT_ID: { schema: checkedAtStart },
+	OIDC_CLIENT_SECRET: { schema: checkedAtStart, description: 'The client secret. If it is blank, the file below is used' },
 	OIDC_CLIENT_SECRET_FILE: { schema: checkedAtStart, description: 'A file that holds the client secret' },
 	SETTINGS_FILE: { schema: checkedAtStart, description: 'The private settings file' },
 	PHOTO_DIRECTORY: { schema: checkedAtStart, description: 'The folder that holds photos' },

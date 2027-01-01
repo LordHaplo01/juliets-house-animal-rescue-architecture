@@ -51,8 +51,7 @@ await run(async () => {
 		});
 		const originals = totals['platform.document']?.rows ?? 0;
 		say(`\nPacked ${totals['platform.animal']?.rows ?? 0} animals and ${originals} photos (${photos} files) into:\n${target}`);
-		say('\nThe file is private and is not encrypted. Copy it only to your server.');
-		say('Do not add anything on this computer after this, because it would not be on the server.');
+		say('\nThe file is private and is not encrypted. Nothing imports it at present.');
 	} finally {
 		await database.stop();
 	}

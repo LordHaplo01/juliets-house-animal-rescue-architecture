@@ -35,7 +35,7 @@ export async function transaction<T>(pool: Pool, work: (tx: Transaction) => Prom
 	}
 }
 
-const connectionProblems = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'ETIMEDOUT', 'EPIPE']);
+const connectionProblems = new Set(['ECONNREFUSED', 'ECONNRESET', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ETIMEDOUT', 'EPIPE']);
 
 /** True when the database can't be reached, rather than having refused a request. */
 export function isDatabaseUnavailable(error: unknown): boolean {
