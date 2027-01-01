@@ -46,19 +46,17 @@ npm run move
 
 It saves a dated copy, then packs your animals, photos, history, and settings into one file, `_private/foster-care/move/foster-care-record.gz`. The file is private and not encrypted. Nothing on this computer is removed.
 
-The server imports the file at its first start, only into an empty database, and checks that everything arrived. The first person to sign in there is connected to your existing record, once. After that, use only the server.
+This was used once, and the record is now on the server. **Nothing imports the file at present.** Import belongs to the later item [first install on a new server](../../backlog/003-foster-care-first-install.md).
 
 ## Server
 
-The image is built on the server from a commit, by the [Dockerfile](Dockerfile). Every test runs during the build, and a failed test means there is no image. See [Build and Deployment](../../docs/solution-design/foster-care.md#build-and-deployment).
+The image is built on the server from a commit, by the [Dockerfile](Dockerfile). Every test runs during the build, and a failed test means there is no image. The server runs two containers: the application and its database. See [Build and Deployment](../../docs/solution-design/foster-care.md#build-and-deployment).
+
+The accounts, database, passwords, and folders must already exist. The client secret can be given in `OIDC_CLIENT_SECRET`, or in a file named by `OIDC_CLIENT_SECRET_FILE`. The migration password is in the file named by `DATABASE_MIGRATION_PASSWORD_FILE`.
 
 | File in `server` | Purpose |
 | --- | --- |
-| `prepare.ts` | Creates private folders and any missing passwords |
-| `migrate.ts` | Creates accounts, applies migrations, and imports a moved record |
-| `backup.sh` | Saves the database, photos, and settings every night |
-| `check-restore.sh` | Restores the newest backup into a temporary copy, compares everything, and removes the copy |
-| `test-backup.sh` | Tests the last two during the build |
+| `start.ts` | Waits up to 60 seconds for the database, applies new migrations, then starts the application. If a migration fails, the application does not start. |
 
 ## Manage People
 
@@ -105,7 +103,7 @@ npm run advisories
 | `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, photos, updates, health issues, and the weight chart |
 | `npm run check` | Types and common accessibility mistakes |
 | `npm run build` | The production build |
-| `npm run test:browser` | The production build in Edge, at phone and desktop sizes. Run the build first. |
+| `npm run test:browser` | The production build in Edge, at phone and desktop sizes, and the server's start command. Run the build first. |
 | `npm run advisories` | Known security problems in the packages |
 
 Tests use a temporary PostgreSQL and a small local sign-in provider. They never use the development database, the private files, or the real sign-in service. The temporary database is removed afterward. If a run is interrupted, the next one removes it.
@@ -167,6 +165,6 @@ To use it on a development computer:
 | --- | --- |
 | `foster_care_app` | Use the tables. It can add change history but cannot edit or delete it. |
 | `platform_migration` | Create and change tables. Used only by migrations. |
-| `platform_backup` | Read everything and change nothing. Only on the server, for the nightly copy. |
+| `platform_backup` | Read everything and change nothing. Only on the server, left from the earlier nightly copy. Nothing uses it now. |
 
 The `postgres` account administers the database. The application never uses it.

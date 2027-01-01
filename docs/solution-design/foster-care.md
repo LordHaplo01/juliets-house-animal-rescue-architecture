@@ -31,7 +31,7 @@ Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, and 3 are released and runn
 - [Settings](#settings)
 - [Change History](#change-history)
 - [Security](#security)
-- [Backup and Restore Test](#backup-and-restore-test)
+- [Backup and Recovery](#backup-and-recovery)
 - [Error Handling](#error-handling)
 - [Testing Approach](#testing-approach)
 - [Build and Deployment](#build-and-deployment)
@@ -105,7 +105,7 @@ flowchart LR
         Delivery["Delivery workflows<br/>n8n, steps 2 to 4"]
     end
 
-    Backup[("Encrypted backups<br/>existing backup tool")]
+    Backup[("Encrypted backups<br/>existing backup tool,<br/>outside the stack")]
     Providers["Email and messaging providers<br/>steps 2 to 4"]
 
     Foster -->|"HTTPS"| Proxy
@@ -115,8 +115,8 @@ flowchart LR
     App -->|"SQL"| Database
     App -->|"Reads and writes files"| Photos
     Settings -->|"Read at startup"| App
-    Database -->|"Nightly dump"| Backup
-    Photos -->|"Nightly copy"| Backup
+    Database -->|"Copies files"| Backup
+    Photos -->|"Copies files"| Backup
     App -.->|"Messages to deliver"| Delivery
     Delivery -.->|"Results and replies"| App
     Delivery -.->|"Sends and receives"| Providers
@@ -126,7 +126,7 @@ flowchart LR
 
 - Dotted lines are not part of step 1.
 - The proxy handles HTTPS and routing. It does not sign people in to Foster Care or supply identity.
-- The application and database have no public ports. Only the application can reach the database and photo storage, apart from the backup job.
+- The application and database have no public ports. Inside the stack, only the application can reach the database and photo storage. The operator's backup tool copies the files on the server.
 - Laundry is not shown because step 1 does not connect to it. It keeps its current address.
 
 **References:** [Architecture](../architecture.md), [Diagram Standards](../diagram-standards.md)
@@ -787,7 +787,7 @@ Settings are in one YAML file outside the repository. It is mounted read-only an
 - Every urgent choice must have a contact. A missing contact is an error, not a blank screen.
 - Identifiers for metrics, choices, and rules are permanent. Labels can change. Something no longer used is retired, not deleted.
 - Changes take effect after a restart. The application records when settings change and keeps a copy of the rules, but not the contacts.
-- Passwords and client secrets are not settings. They are files in the server's private folder, each readable only by the services that need it.
+- Passwords and client secrets are not settings. Database passwords are files in the server's private folder, each given only to the services that need it. The client secret comes from the stack's environment.
 
 ---
 
@@ -821,7 +821,7 @@ This is the first use of the planned Audit Service. It is a shared module that l
 | Stolen session | Protected cookie, hashed storage, time limits, and the ability to end sessions |
 | Too many requests | Limits on sign-in and uploads. The client address is trusted only from the known proxy. |
 | A weakness in a library | Pinned versions, an advisory check before each build and every month, and regular updates |
-| An exposed database | Private network, and separate accounts for the application, migrations, and backups |
+| An exposed database | Private network, and separate accounts for the application and migrations |
 
 - The container runs as an ordinary user with a read-only file system, except for photo storage and temporary files.
 - Logs contain identifiers and outcomes. They do not contain notes, names, contacts, adoption details, tokens, or photos.
@@ -830,24 +830,12 @@ This is the first use of the planned Audit Service. It is a shared module that l
 
 ---
 
-# Backup and Restore Test
+# Backup and Recovery
 
-## Backup
+**The stack makes no backups of its own.** The operator's existing backup tool copies the stack's private folder, which holds the database files, photos, settings, and passwords. It encrypts the copies, and its key is also kept somewhere other than the server.
 
-The stack saves a copy into its own backups folder every night. The operator's existing backup tool then copies that folder elsewhere.
-
-| Item | Method |
-| --- | --- |
-| Database | `pg_dump` in custom format, with a list of every table's row count and fingerprint from the same moment |
-| Photos | New photo files are copied **after** the dump, and all of them are checked against the database |
-| Settings | Copied with each dump |
-| Passwords | Not in the copy. The migration step sets new ones for every account. |
-
-- Copying photos after the database means every photo listed in the backup has a file. Stored files are never changed, only added.
-- A copy of the live database folder is not a substitute for the dump.
-- A failed dump never replaces a good one, and the backup service then becomes unhealthy, which alerts the operator.
-- The backup account can read everything and change nothing.
-- The stack keeps 14 nights. The existing backup tool keeps the longer history, encrypts it, and its key is also kept somewhere other than the server.
+- **A copy of the database files is reliable only if the database was stopped while they were copied.** PostgreSQL's documentation says so. A copy made while it runs may not start again. How the operator's tool handles this is an [open item](#still-needed).
+- Photo files are never changed after they are saved, only added, so they can be copied at any time.
 - **An off-site copy is required before anyone other than the first foster relies on Foster Care.** Until then, losing the server and its backup together would lose the record.
 
 Targets:
@@ -855,23 +843,8 @@ Targets:
 - Lose no more than one day of records.
 - Restore within one day.
 - Keep 7 daily, 4 weekly, and 6 monthly backups.
-- Alert the operator if a backup fails or is more than 36 hours old.
 
-PostgreSQL's documentation advises that `pg_dump` is generally not the right choice for regular backups of production databases, except in simple cases. One small database with a one-day target is treated as a simple case. Review this before more fosters join, when continuous archiving may be better.
-
-## Restore Test
-
-**A restore succeeded on the server on 2026-12-31. All tables and photos matched.** Repeat the test every three months and before a major database upgrade.
-
-One command does steps 1 to 4 and reports the result:
-
-1. Start a separate temporary database that nothing else can reach.
-2. Restore the newest dump into it, and copy the backed-up photos beside it.
-3. Compare every table's row count and fingerprint with those saved at backup time.
-4. Check that every photo record has a file with a matching checksum, then remove the temporary copy.
-5. Record the date and any problems privately.
-
-It never connects to the real database or changes the real photos. It proves that the backup is whole, not that the application runs on it, so practice a full recovery as well before others rely on Foster Care.
+**History.** Until the change to two containers, the stack also saved a checked database dump each night, and a restore of it succeeded on the server on 2026-12-31. Those programs are removed. Dumps that are already on the server stay there until the operator deletes them, and they can still be restored with PostgreSQL's own tools.
 
 ---
 
@@ -910,7 +883,7 @@ A cleanup job reports photo files that still have no database record after 24 ho
 | Browser tests | The main tasks on phone and desktop sizes, in light and dark modes |
 | Layout tests | The [no-scrolling rule](#desktop-layout) at all three sizes, with four open issues and every metric filled in, nothing floating over content, and nothing overflowing on a tall screen |
 | Accessibility | Automated checks, plus keyboard and screen reader use by a person |
-| Restore test | The steps above |
+| Start tests | Waiting for a late database, applying new migrations before the first page is served, and refusing to start after a failed one |
 | Foster review | The foster completes real tasks on their own phone |
 
 Schedule tests must include both daylight saving changes, window boundaries, estimated and unknown ages, matching rules, backdated entries, and corrected entries.
@@ -937,14 +910,18 @@ The server builds the image from a commit, through its deployment tool, Komodo. 
 
 | Service | Purpose |
 | --- | --- |
-| Prepare | Runs once at each start. Creates private folders and any missing passwords. It is the only step that runs as root, and it has no network. |
 | Database | PostgreSQL 18, reachable only inside the stack |
-| Migrate | Runs once at each start. Updates accounts, applies migrations, and imports a moved record if the database is empty. |
-| Application | Starts only after the migration succeeds |
-| Backup | Saves a nightly copy. It reports itself as unhealthy if there is no good copy from the last 36 hours. |
+| Application | Applies new migrations, then serves the pages |
 
-- Nobody invents or copies a database password. Only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik and are entered in the Komodo stack. The prepare step saves the secret as a private file that only the application can read. Neither value is in this repository or the Docker Compose repository.
-- All data and passwords are in the stack's private folder. The application can read only its own password and the client secret.
+**Starting.** One command starts the application's container:
+
+1. It waits up to 60 seconds for the database, because after a server restart Docker does not wait for it.
+2. A short-lived separate process applies new migrations with the migration account. If that fails, the reason is logged and the container stops. **The application never starts after a failed migration.**
+3. The application loads in the first process, so it receives the signal to shut down and can finish what it is doing.
+
+- The start needs no administrator password. It creates no accounts, databases, passwords, or folders, because they already exist. Setting up a new server is a [later backlog item](../../backlog/003-foster-care-first-install.md).
+- Only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik, are entered in the Komodo stack, and reach the application through its environment. Neither value is in this repository or the Docker Compose repository.
+- All data and database passwords are in the stack's private folder. The application's container can read only its own password and the migration password. Having the migration password there is the cost of using one container instead of two. The migration account can change tables but can't manage accounts or other databases.
 - The application's file system is read-only, except for photos and temporary files.
 
 **Permission to build.** Komodo reaches Docker through a restricted proxy. Docker's current builder needs two routes, `/grpc` and `/session`, that such a proxy blocks unless they are turned on.
@@ -967,14 +944,16 @@ The Docker Compose repository remains the only way to deploy. The public address
 
 ## Moving the Local Record to the Server
 
-The foster began using the local copy for real animals on 2026-12-31. **Those animals, photos, and their history move to the server in piece 1b. They are not entered again.** The server now holds the real record, so migrations may only add to it.
+The foster began using the local copy for real animals on 2026-12-31. **Those animals, photos, and their history moved to the server in piece 1b. They were not entered again.** The server now holds the real record, so migrations may only add to it.
 
-1. One command on the foster's computer saves a dated copy and packs people, animals, photos, history, and settings into one file. Identifiers, dates, and history stay the same.
-2. The operator copies the file into the stack's private folder.
-3. At the first start, the migration step imports it, only if the database is empty. It compares every table and photo with totals recorded in the file. If anything differs, the database stays empty and the application does not start.
-4. Use only the server from then on. Keep the local copy until a server backup has been restored successfully and the foster agrees.
+This is how the move worked. The import was part of the first start and is removed, because it was needed once:
 
-The test sign-in and local sessions are not moved. Instead, **the first account to sign in on the server is connected to the foster's existing person, once.** This is safe only because the sign-in service allows nobody else to use the application, so that rule must be in place first. It is recorded in the change history. Everyone after that is connected with a reference code.
+1. One command on the foster's computer saved a dated copy and packed people, animals, photos, history, and settings into one file. Identifiers, dates, and history stayed the same.
+2. The operator copied the file into the stack's private folder.
+3. The first start imported it into the empty database and compared every table and photo with totals recorded in the file.
+4. Use only the server from then on. Keep the local copy until the foster agrees to remove it.
+
+The test sign-in and local sessions were not moved. Instead, **the first account to sign in on the server is connected to the foster's existing person, once.** This is safe only because the sign-in service allows nobody else to use the application, so that rule must be in place first. It is recorded in the change history. Everyone after that is connected with a reference code.
 
 The local database and photos are kept in the operator's private folder, outside the repository. Each local start saves a dated copy there and keeps the last 10. Nothing deletes local records automatically.
 
@@ -996,7 +975,7 @@ Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both
 | 6. Care schedules | Rescue rules, foster reminders, and the growth line |
 | 7. Finish | Home screen installation, accessibility review, and changes from the foster's use |
 
-The restore test is repeated after piece 5, when every kind of record except schedules exists.
+Recovery from a backup is practiced again after piece 5, when every kind of record except schedules exists.
 
 ---
 
@@ -1061,6 +1040,7 @@ An approved commit would trigger the same build without an operator starting it.
 | How do Foster Care and Laundry share the platform address? | Foster Care has its own address on the same domain, and Laundry stays where it is. This keeps their sessions and stored files apart. The address is not recorded in this repository. |
 | Is video included? | Not in step 1. Decide right after Requests by email work. Start from one clip for each update, 30 seconds and 100 MB, converted to 720p in a separate process. |
 | How is the image built and deployed? | On the server, from a commit, with every test inside the build. Changed on 2026-12-31 from a build by hand with a registry. See [Build and Deployment](#build-and-deployment). |
+| How many containers does the stack need? | Two: the application and its database. Changed on 2026-12-31 from five. See [Build and Deployment](#build-and-deployment). |
 | Who adjusts a rescue rule before the Health Director joins? | Nobody. A foster can add a more frequent reminder. |
 | Who can edit a record and see adoption details after a transfer to another foster? | The new foster takes over both. Administrators keep their access, and the Health Director can still edit. The earlier foster can view the record, but not adoption details. |
 | How long are records and original photos kept? | Until the organization sets a policy. Storage is reviewed every three months. |
@@ -1074,6 +1054,7 @@ An approved commit would trigger the same build without an operator starting it.
 | A comparison of the stool choices with the organization's foster guide | The foster | Relying on the choices |
 | Rescue rules and growth targets, confirmed in writing. Until then there are no rules, not guessed ones. | The Health Director and an Administrator | Piece 6 |
 | A check that the daily windows suit the foster: 05:00 once a day, and 05:00 and 17:00 twice a day | The foster | Piece 6 |
+| A reliable copy of the database: either stop it while its files are copied, or have the operator's tool save a dump first | The operator | Releasing the two-container version, which ends the nightly dump |
 | Written steps for a full recovery from a backup, tried once | The operator | Anyone other than the first foster relies on Foster Care |
 | An off-site backup copy | The operator | Anyone other than the first foster relies on Foster Care |
 

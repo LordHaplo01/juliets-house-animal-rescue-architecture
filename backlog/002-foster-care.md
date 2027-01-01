@@ -173,7 +173,7 @@ Work follows documentation, then design, then build. The week of 2026-12-29 is a
 | 3. Solution Design: experience | Complete. The foster approved rough mockups of the home page and Animal Page on 2026-12-30. |
 | 4. Solution Design: technical | Complete for step 1. The [Solution Design](../docs/solution-design/foster-care.md) was approved on 2026-12-30. It covers the data, sign-in, photo storage, care schedules, and backup. Email and messaging are designed before their build steps. |
 | 5a. Build: local foundation | Complete. The application runs locally with sign-in, database, settings, tests, and an empty home page. |
-| 5b. Build: deployed foundation | Deployed. The application runs on the server, with a nightly backup. A restore check succeeded on the server on 2026-12-31, and all tables and photos matched. The sign-in client ID and secret come from the application's entry in Authentik and are entered in the Komodo stack. |
+| 5b. Build: deployed foundation | Deployed. The application runs on the server. The stack is being reduced from five containers to two, the application and its database, and the operator's existing backup tool copies its folder. A restore check of the earlier nightly backup succeeded on the server on 2026-12-31, and all tables and photos matched. The sign-in client ID and secret come from the application's entry in Authentik and are entered in the Komodo stack. |
 | 5c. Build: web experience and animal record | The home page, Animal Pages, updates, photos, care schedules, and care status work for one foster's real animals, in the remaining pieces listed in the Solution Design. The foster reviews finished pages on a phone as they are built. |
 | 6. Build: Requests | Designed first. A Health or Adoption Request can be raised, emailed to default recipients, and resolved. A signed-in participant can add a person or a role, and anyone added receives the conversation so far and later messages. |
 | 7. Build: email replies | Replies are saved to the Request and shared with its participants. |
@@ -309,6 +309,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, and 3 are released. Piece 4a is built. Release it after its tests pass in the server build and a fresh backup is saved.
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, and 3 are released. Piece 4a is built. Release it after its tests pass in the server build and a fresh backup is saved. Then release the two-container version, after the operator confirms how the database is backed up. First install on a new server is a [later item](003-foster-care-first-install.md).
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first. No choice is marked urgent until the Health Director confirms them.
 3. Add workflow and sequence diagrams as the design is settled.
