@@ -28,7 +28,7 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 
 ## Architecturally Accepted / Partially Implemented
 
-- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, and 1b are built and deployed from [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, and photo adjustment, running on the server for one foster. Updates are built but not deployed. Care status and care schedules are not built yet.
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster, from [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, photo adjustment, and updates. Health issues, the desktop layout, and the weight chart are built but not yet tested or deployed. Care status and care schedules are not built yet.
 - Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), and [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md).
 
 ## Not Implemented

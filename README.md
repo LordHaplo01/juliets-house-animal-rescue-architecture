@@ -225,7 +225,7 @@ Implemented:
 Partially implemented:
 
 - Document Service — An initial implementation supports Observation documents. Use by other capabilities is not yet implemented.
-- [Foster Care](docs/capabilities/foster-care.md) — Pieces 1a, 2, and 1b are built and deployed: sign-in, animals, and photos, running on the server for one foster.
+- [Foster Care](docs/capabilities/foster-care.md) — Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster: sign-in, animals, photos, and updates.
 - Volunteer Task Coordination — independent operational business information governed by [ADR-006](docs/adr/006-platform-owned-business-information.md). A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
 
 Not implemented:

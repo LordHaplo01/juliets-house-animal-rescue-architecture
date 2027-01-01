@@ -33,6 +33,11 @@
 			{#if update.photos.length}· {update.photos.length} {update.photos.length === 1 ? 'photo' : 'photos'}{/if}
 		</p>
 		<p class="hint">Everything in this update moves. Both histories show the move.</p>
+		{#if update.issues.length}
+			<p class="message-line">
+				It will no longer be linked to {update.issues.map((issue) => `“${issue.title}”`).join(' and ')}, because {update.issues.length === 1 ? 'that issue belongs' : 'those issues belong'} to {update.animal.name}.
+			</p>
+		{/if}
 		<form class="actions" method="POST">
 			<input type="hidden" name="to" value={data.chosen.id} />
 			<input type="hidden" name="version" value={update.version} />

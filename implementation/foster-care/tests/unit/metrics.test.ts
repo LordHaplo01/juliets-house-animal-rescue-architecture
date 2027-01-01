@@ -43,7 +43,7 @@ test('settings can change labels, order, choices, and limits, and mark a choice 
         new_kind: { label: New kind }
 `;
 	expect(metrics(more).slice(0, 3).map((metric) => [metric.id, metric.first])).toEqual([['stool', true], ['weight', true], ['eating', false]]);
-	expect(find('weight', more)).toMatchObject({ askAtChange: 40, highest: 9000, lowest: 30 });
+	expect(find('weight', more)).toMatchObject({ askAtChange: 40, highest: 9000, lowest: 30, breakAfterDays: 14 });
 	const stool = find('stool', more);
 	expect(stool?.label).toBe('Litter box');
 	expect(stool?.choices.map((choice) => choice.id)).toEqual(['watery', 'firm', 'soft', 'loose', 'bloody', 'black_tarry', 'none_seen', 'new_kind']);
@@ -56,6 +56,7 @@ test.each([
 	['an unknown metric', 'health: { metrics: { made_up: { label: A } } }', 'not a known metric'],
 	['a new choice without a label', 'health: { metrics: { stool: { choices: { new_kind: {} } } } }', 'needs a label'],
 	['limits that cross', 'health: { metrics: { weight: { lowest: 90000 } } }', 'must be less than highest'],
+	['a chart setting for something else', 'health: { metrics: { stool: { breakAfterDays: 5 } } }', 'only for weight'],
 	['choices for a number', 'health: { metrics: { weight: { order: [private-name] } } }', "doesn't have choices"],
 	['an unknown choice in the order', 'health: { metrics: { stool: { order: [private-name] } } }', 'not a choice'],
 	['a contact that can’t be dialed', 'contacts: { helper: { name: A, phone: private-number } }', 'is not a phone number'],

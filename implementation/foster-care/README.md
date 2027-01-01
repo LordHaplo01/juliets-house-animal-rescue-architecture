@@ -4,9 +4,9 @@ The Foster Care web experience described in the [Solution Design](../../docs/sol
 
 ## Status
 
-Build pieces 1a, 2, and 1b are built and deployed. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Care status and care schedules are not built yet.
+Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates record weights, health choices, and notes, with history, corrections, and moving an update to the right animal.
 
-Piece 3, updates, is built but not yet tested or deployed: weights, health choices, notes, history, corrections, and moving an update to the right animal.
+Piece 4a is built but not yet tested or deployed: health issues, the desktop layout, and the weight chart. Care status and care schedules are not built yet.
 
 ## Try It
 
@@ -86,7 +86,7 @@ To check another file, add its path: `node scripts/check-settings.ts path\to\fil
 
 The application refuses to start if a setting is wrong. It names the setting but never prints the value. [The example](config/settings.example.yaml) has placeholders only. Restart the application after a change.
 
-The example shows how to change health choices and units, and how to mark a choice urgent. **No choice is urgent until the Health Director confirms it.** An urgent choice needs a contact with a phone number.
+The example shows how to change health choices, units, and when the weight chart's line breaks, and how to mark a choice urgent. **No choice is urgent until the Health Director confirms it.** An urgent choice needs a contact with a phone number.
 
 ## Test
 
@@ -102,7 +102,7 @@ npm run advisories
 
 | Command | Checks |
 | --- | --- |
-| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, photos, and updates |
+| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, photos, updates, health issues, and the weight chart |
 | `npm run check` | Types and common accessibility mistakes |
 | `npm run build` | The production build |
 | `npm run test:browser` | The production build in Edge, at phone and desktop sizes. Run the build first. |

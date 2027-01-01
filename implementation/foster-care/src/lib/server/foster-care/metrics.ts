@@ -35,15 +35,17 @@ export interface Metric {
 	highest: number;
 	/** Percent. A weight this different from the last one is questioned. */
 	askAtChange: number;
+	/** The weight chart leaves its line open after this many days without a weight. */
+	breakAfterDays: number;
 }
 
 type BuiltIn = { label: string; kind?: Metric['kind']; more?: true; one?: true; choices?: Record<string, string>; alone?: string } & Partial<
-	Pick<Metric, 'lowest' | 'highest' | 'askAtChange'>
+	Pick<Metric, 'lowest' | 'highest' | 'askAtChange' | 'breakAfterDays'>
 >;
 
 const builtIn: Record<string, BuiltIn> = {
 	// These limits catch typing errors. They are not guidance about health.
-	weight: { label: 'Weight', kind: 'weight', lowest: 30, highest: 50_000, askAtChange: 25 },
+	weight: { label: 'Weight', kind: 'weight', lowest: 30, highest: 50_000, askAtChange: 25, breakAfterDays: 14 },
 	eating: {
 		label: 'Eating',
 		one: true,
@@ -125,6 +127,7 @@ function combine({ health, contacts }: Settings): Metric[] {
 		const kind = start.kind ?? 'choices';
 		if (kind !== 'choices' && (wanted.choices || wanted.order)) problems.push(`${setting} doesn't have choices.`);
 		if (kind !== 'weight' && wanted.askAtChange !== undefined) problems.push(`${setting}.askAtChange is only for weight.`);
+		if (kind !== 'weight' && wanted.breakAfterDays !== undefined) problems.push(`${setting}.breakAfterDays is only for weight.`);
 		if (kind !== 'weight' && kind !== 'temperature' && (wanted.lowest !== undefined || wanted.highest !== undefined)) {
 			problems.push(`${setting} doesn't have a lowest or highest value.`);
 		}
@@ -153,7 +156,8 @@ function combine({ health, contacts }: Settings): Metric[] {
 			choices: inOrder(choices, order),
 			lowest,
 			highest,
-			askAtChange: wanted.askAtChange ?? start.askAtChange ?? Infinity
+			askAtChange: wanted.askAtChange ?? start.askAtChange ?? Infinity,
+			breakAfterDays: wanted.breakAfterDays ?? start.breakAfterDays ?? Infinity
 		};
 	});
 	if (problems.length > 0) throw new ConfigurationError([...new Set(problems)]);

@@ -84,6 +84,17 @@ export function describeDay(moment: Date, timeZone: string, now = new Date()): s
 	return date.toLocaleString(language, { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
+/** Whole calendar days from one date to a later one */
+export function daysBetween(from: string, to: string): number {
+	return Temporal.PlainDate.from(from).until(to, { largestUnit: 'days' }).days;
+}
+
+/** "Dec 28", or "Dec 28, 2025" in another year */
+export function describeDateBriefly(date: string, today: string): string {
+	const year = date.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric';
+	return Temporal.PlainDate.from(date).toLocaleString(language, { month: 'short', day: 'numeric', year });
+}
+
 /** "today", "yesterday", "Dec 28", or "Dec 28, 2025", for small spaces */
 export function describeDayBriefly(moment: Date, timeZone: string, now = new Date()): string {
 	const date = zoned(moment, timeZone).toPlainDate();

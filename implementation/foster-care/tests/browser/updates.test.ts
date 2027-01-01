@@ -71,7 +71,7 @@ test('saves an update, shows it in large text, and corrects it', async ({ app, p
 	await page.getByRole('button', { name: 'Restore update' }).click();
 	await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
 	await page.goto('/');
-	await expect(page.locator('.lead')).toContainText('Weighed today');
+	await expect(page.locator(test.info().project.name === 'phone' ? '.lead' : '.animal-table')).toContainText('Weighed today');
 });
 
 test('asks "Is this right?" and can still save', async ({ app, page }) => {

@@ -35,7 +35,9 @@ test('needs only a name, and shows nothing about what is blank', async () => {
 		canChange: true
 	});
 	const home = await getHome(resources, foster);
-	expect(home.animals).toEqual([{ id, name: 'Gray kitten', status: 'Added today', photo: null, canAddPhoto: true }]);
+	expect(home.animals).toEqual([
+		{ id, name: 'Gray kitten', status: 'Added today', photo: null, canAddPhoto: true, canAddUpdate: true, weight: null, issues: [] }
+	]);
 	expect(await history(resources.database, id)).toMatchObject([
 		{ actor_kind: 'person', actor_person_id: foster.id, entity: 'animal', action: 'added', after: { name: 'Gray kitten', species: null } },
 		{ action: 'foster assigned', after: { personId: foster.id } }

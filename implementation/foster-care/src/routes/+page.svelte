@@ -1,7 +1,9 @@
 <script lang="ts">
 	import AnimalGrid from '#lib/components/AnimalGrid.svelte';
+	import AnimalTable from '#lib/components/AnimalTable.svelte';
 	import HomePicture from '#lib/components/HomePicture.svelte';
 	import Icon from '#lib/components/Icon.svelte';
+	import IssueMark from '#lib/components/IssueMark.svelte';
 	import Photo from '#lib/components/Photo.svelte';
 
 	let { data } = $props();
@@ -11,7 +13,7 @@
 
 <svelte:head><title>Home | Foster Care</title></svelte:head>
 
-<div class="title-row">
+<div class="title-row wide">
 	<h1 class="greeting">Hello, {home.personName}</h1>
 	{#if home.canAddAnimal && lead}
 		<a class="button quiet compact" href="/animals/new"><Icon name="plus" />Add animal</a>
@@ -19,7 +21,7 @@
 </div>
 
 {#if lead}
-	<section class="lead" aria-label="Newest photo">
+	<section class="lead phone-only" aria-label="Newest photo">
 		<a class="lead-link" href="/animals/{lead.id}">
 			<!-- Styles show the one that suits the screen. -->
 			<Photo photo={lead.photo} shape={0.87} pixels={960} described={false} class="on-phone" />
@@ -27,13 +29,16 @@
 			<span class="lead-words">
 				<strong>{lead.name}</strong>
 				<span>{lead.status}</span>
+				<IssueMark count={lead.issues.length} />
 			</span>
 		</a>
 		{#if lead.canAddPhoto}
 			<a class="round" href="/animals/{lead.id}/photos/add" aria-label="Add a photo of {lead.name}"><Icon name="camera" /></a>
 		{/if}
 	</section>
-	{#if home.animals.length > 1}<AnimalGrid animals={home.animals.slice(1)} />{/if}
+	{#if home.animals.length > 1}<div class="phone-only"><AnimalGrid animals={home.animals.slice(1)} /></div>{/if}
+	<!-- A large screen compares every animal at once. Styles show one or the other. -->
+	<div class="desktop-only"><AnimalTable animals={home.animals} name="Your foster animals" /></div>
 {:else if home.canAddAnimal || !home.others.length}
 	<section class="welcome" aria-labelledby="empty">
 		<HomePicture />
@@ -50,6 +55,7 @@
 {#if home.others.length}
 	<section class="others" aria-labelledby="others">
 		<h2 id="others">{lead ? 'With other fosters' : 'Foster animals'}</h2>
-		<AnimalGrid animals={home.others} />
+		<div class="phone-only"><AnimalGrid animals={home.others} /></div>
+		<div class="desktop-only"><AnimalTable animals={home.others} name="Animals with other fosters" /></div>
 	</section>
 {/if}

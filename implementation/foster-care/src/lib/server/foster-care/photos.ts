@@ -80,19 +80,23 @@ export async function displayPhotos(database: Pool, animalIds: string[], timeZon
 	}));
 }
 
+function byDay(rows: any[], timeZone: string, now: Date): DayOfPhotos[] {
+	const days: DayOfPhotos[] = [];
+	for (const row of rows) {
+		const label = describeDay(row.occurredAt, timeZone, now);
+		if (days.at(-1)?.label !== label) days.push({ label, photos: [] });
+		days.at(-1)?.photos.push(tile(row, timeZone));
+	}
+	return days;
+}
+
 export async function photosByDay(database: Pool, animalId: string, timeZone: string, now: Date) {
 	const { rows } = await database.query(
 		`SELECT ${photoColumns} FROM ${photoTables} WHERE ph.animal_id = $1 ORDER BY ${newestFirst}`,
 		[animalId]
 	);
-	const days: DayOfPhotos[] = [];
 	const visible = rows.filter((row) => !row.removedAt);
-	for (const row of visible) {
-		const label = describeDay(row.occurredAt, timeZone, now);
-		if (days.at(-1)?.label !== label) days.push({ label, photos: [] });
-		days.at(-1)?.photos.push(tile(row, timeZone));
-	}
-	return { days, removed: rows.length - visible.length, preparing: visible.some((row) => row.state === 'waiting') };
+	return { days: byDay(visible, timeZone, now), removed: rows.length - visible.length, preparing: visible.some((row) => row.state === 'waiting') };
 }
 
 /** The photos that belong to one update, without removed ones. */
@@ -102,6 +106,27 @@ export async function photosOfUpdate(database: Pool, updateId: string, timeZone:
 		[updateId]
 	);
 	return rows.map((row) => tile(row, timeZone));
+}
+
+/** The photos of several updates, by update. */
+export async function photosOfUpdates(database: Pool, updateIds: string[], timeZone: string): Promise<Map<string, PhotoTile[]>> {
+	const { rows } = await database.query(
+		`SELECT ph.update_id AS "updateId", ${photoColumns} FROM ${photoTables} WHERE ph.update_id = ANY($1::uuid[]) AND ph.removed_at IS NULL ORDER BY ph.id`,
+		[updateIds]
+	);
+	const photos = new Map<string, PhotoTile[]>();
+	for (const row of rows) photos.set(row.updateId, [...(photos.get(row.updateId) ?? []), tile(row, timeZone)]);
+	return photos;
+}
+
+/** The photos of an issue's check-ins, oldest first. They stay if a check-in is removed. */
+export async function photosOfIssue(database: Pool, issueId: string, timeZone: string, now: Date) {
+	const { rows } = await database.query(
+		`SELECT ${photoColumns} FROM ${photoTables} JOIN foster_care.issue_update l ON l.update_id = u.id
+		 WHERE l.issue_id = $1 AND ph.removed_at IS NULL ORDER BY u.occurred_at, u.recorded_at, ph.id`,
+		[issueId]
+	);
+	return { days: byDay(rows, timeZone, now), preparing: rows.some((row) => row.state === 'waiting') };
 }
 
 // ---------------------------------------------------------------------------

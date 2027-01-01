@@ -117,8 +117,8 @@ export async function clearAnimals(): Promise<void> {
 export async function clearAnimalTables(client: Client): Promise<void> {
 	await client.query(`BEGIN;
 		TRUNCATE foster_care.foster_profile, foster_care.photo_framing, foster_care.update_photo, foster_care.metric_entry,
-			foster_care.care_update, foster_care.foster_assignment, foster_care.litter,
+			foster_care.issue_update, foster_care.health_issue, foster_care.care_update, foster_care.foster_assignment, foster_care.litter,
 			platform.document_version, platform.document, platform.animal;
-		DELETE FROM platform.change_event WHERE entity IN ('animal', 'litter', 'photo', 'update', 'made-up animals');
+		DELETE FROM platform.change_event WHERE entity IN ('animal', 'litter', 'photo', 'update', 'issue', 'made-up animals');
 		COMMIT;`);
 }

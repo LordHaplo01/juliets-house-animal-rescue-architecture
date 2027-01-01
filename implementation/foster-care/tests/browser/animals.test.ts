@@ -40,7 +40,7 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await page.getByRole('button', { name: 'Add animal' }).click();
 	await expect(page.getByRole('heading', { name: 'Gray kitten' })).toBeVisible();
 	// Health values are "Not recorded", and nothing is shown for what comes in a later piece.
-	await expect(page.getByRole('main').getByRole('heading')).toHaveText(['Gray kitten', 'Health']);
+	await expect(page.getByRole('main').getByRole('heading')).toHaveText(['Gray kitten', 'Health issues', 'Health']);
 	await expect(page.locator('.latest-weight')).toContainText('Not recorded');
 	await expect(page.locator('.details, .summary, .personal-line, .photos, .history')).toHaveCount(0);
 	await expect(page.getByRole('main').locator('[disabled]')).toHaveCount(0);
@@ -74,9 +74,11 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await expect(page.getByRole('heading', { name: 'Pebble', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Noodle' })).toBeVisible();
 	await page.getByRole('link', { name: 'Home', exact: true }).click();
-	await expect(page.locator('.lead')).toContainText('Noodle');
-	await expect(page.locator('.lead')).toContainText('New photo today');
-	await expect(page.locator('.animals').first()).toContainText('Pebble');
+	const phone = test.info().project.name === 'phone';
+	const newest = page.locator(phone ? '.lead' : '.animal-table tbody tr').first();
+	await expect(newest).toContainText('Noodle');
+	await expect(newest).toContainText('New photo today');
+	await expect(phone ? page.locator('.animals').first() : page.locator('.animal-table tbody tr').nth(1)).toContainText('Pebble');
 });
 
 test('adds several photos, then pins, unpins, removes, and restores one', async ({ app, page }) => {
@@ -99,9 +101,11 @@ test('adds several photos, then pins, unpins, removes, and restores one', async 
 	await expect(portrait(page)).toHaveAttribute('aria-label', 'First day home');
 	await expect(page.locator('.tiles .photo')).toHaveCount(2);
 
-	// Always within reach, even at the end of a long page.
-	await page.mouse.wheel(0, 5000);
-	await expect(add).toBeInViewport();
+	// On a phone it is always within reach, even at the end of a long page.
+	if (test.info().project.name === 'phone') {
+		await page.mouse.wheel(0, 5000);
+		await expect(add).toBeInViewport();
+	}
 
 	await page.locator('.tiles a').nth(1).click();
 	await page.getByRole('button', { name: 'Pin as display photo' }).click();
@@ -318,7 +322,7 @@ test('works without scripts and with a keyboard', async ({ app, browser, page })
 	await context.close();
 
 	await signIn(page);
-	await page.locator('.lead-link').focus();
+	await page.locator(test.info().project.name === 'phone' ? '.lead-link' : '.row-link').first().focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'Plain' })).toBeVisible();
 	await page.getByRole('link', { name: 'Add photo' }).focus();

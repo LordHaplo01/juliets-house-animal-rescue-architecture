@@ -51,6 +51,7 @@ const settingsSchema = z.strictObject({
 						lowest: z.number().optional(),
 						highest: z.number().optional(),
 						askAtChange: z.int().min(1).max(1000).optional(),
+						breakAfterDays: z.int().min(1).max(365).optional(),
 						order: z.array(text).optional(),
 						choices: z
 							.record(

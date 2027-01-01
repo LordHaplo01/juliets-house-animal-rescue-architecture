@@ -33,6 +33,11 @@
 	<div class="saved-lines"><Lines lines={update.lines} note={update.note} /></div>
 	{#if update.photos.length}<div class="photos-alone"><PhotoTiles animalId={update.animal.id} photos={update.photos} /></div>{/if}
 	<p class="soft">{update.when} · Recorded by {update.recordedBy}</p>
+	{#if update.issues.length}
+		<p>
+			About {#each update.issues as issue, index (issue.id)}{index ? ', ' : ''}<a href="/animals/{update.animal.id}/issues/{issue.id}">{issue.title}</a>{/each}
+		</p>
+	{/if}
 	{#if update.movedFrom}<p class="soft">Moved from <a href="/animals/{update.movedFrom.id}">{update.movedFrom.name}</a></p>{/if}
 
 	<div class="actions">

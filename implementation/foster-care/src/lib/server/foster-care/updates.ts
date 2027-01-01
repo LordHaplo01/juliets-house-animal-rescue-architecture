@@ -6,6 +6,7 @@ import { describeDay, describeDayBriefly, describeTime, parseLocalTime, writeLoc
 import type { Person } from '../platform/people.ts';
 import type { Settings } from '../platform/settings.ts';
 import { findFostered, latestFoster, type Resources } from './animals.ts';
+import { type IssueName, issuesOf, issuesToChoose, setIssuesOfUpdate, takeAwayLinks } from './issue-links.ts';
 import { type Contact, type Metric, metricIds, metricsFor } from './metrics.ts';
 import { can, requirePermission } from './permissions.ts';
 import { displayPhotos, photosOfUpdate, type PhotoTile, type ShownPhoto } from './photos.ts';
@@ -14,7 +15,7 @@ import { ChangedElsewhereError, InputError, NotFoundError, requireId } from './p
 type Store = Pick<Resources, 'database' | 'settings'>;
 
 /** One recorded value or choice, as it is stored. */
-interface Entry {
+export interface Entry {
 	metric: string;
 	value: number | null;
 	choice: string | null;
@@ -35,7 +36,8 @@ export interface Line {
 /** Updates that count. A removed one is hidden, and a moved one counts for the other animal. */
 export const visibleUpdate = 'u.removed_at IS NULL AND u.moved_to IS NULL';
 
-const entriesOf = `(SELECT coalesce(json_agg(json_build_object('metric', m.metric, 'value', m.value, 'choice', m.choice, 'words', m.words,
+/** The entries of the update that a query calls "u". */
+export const entriesOf = `(SELECT coalesce(json_agg(json_build_object('metric', m.metric, 'value', m.value, 'choice', m.choice, 'words', m.words,
 	'asEntered', m.as_entered, 'label', m.label_at_entry, 'urgent', m.urgent_at_entry) ORDER BY m.metric, m.choice), '[]'::json)
 	FROM foster_care.metric_entry m WHERE m.update_id = u.id)`;
 
@@ -47,7 +49,7 @@ function describeNumber(metric: string, value: number, { units }: Settings['orga
 	return `${Math.round((fahrenheit ? value * 1.8 + 32 : value) * 10) / 10} ${fahrenheit ? '°F' : '°C'}`;
 }
 
-function describeEntries(entries: Entry[], settings: Settings): Line[] {
+export function describeEntries(entries: Entry[], settings: Settings): Line[] {
 	return metricsFor(settings).flatMap((metric) => {
 		const own = entries.filter((entry) => entry.metric === metric.id);
 		if (own.length === 0) return [];
@@ -60,7 +62,7 @@ function describeEntries(entries: Entry[], settings: Settings): Line[] {
 	});
 }
 
-const describeWhen = (moment: Date, timeZone: string, now: Date) => `${describeDay(moment, timeZone, now)}, ${describeTime(moment, timeZone)}`;
+export const describeWhen = (moment: Date, timeZone: string, now: Date) => `${describeDay(moment, timeZone, now)}, ${describeTime(moment, timeZone)}`;
 
 // ---------------------------------------------------------------------------
 // Reading what a person typed
@@ -79,6 +81,9 @@ export const updateFieldNames = [
 	'when',
 	'occurred',
 	'confirmed',
+	// Which health issues it is about. The second says that the form offered them.
+	'issue',
+	'issueChoices',
 	'requestKey',
 	'version'
 ];
@@ -312,6 +317,7 @@ export async function addUpdate(
 			action: 'added',
 			after: snapshot(animalId, wanted)
 		});
+		await setIssuesOfUpdate(tx, person, animalId, id, (fields.issue ?? []).filter(Boolean));
 		return id;
 	});
 }
@@ -366,6 +372,10 @@ export async function correctUpdate(
 			// The same correction sent again after a lost connection is already saved.
 			if (same) return;
 			throw new ChangedElsewhereError();
+		}
+		// A link is not part of the update itself, so changing one doesn't mark it as edited.
+		if (one(fields, 'issueChoices')) {
+			await setIssuesOfUpdate(tx, person!, animalId, updateId, (fields.issue ?? []).filter(Boolean));
 		}
 		if (same) return;
 		if (wanted.entries.length === 0 && !wanted.note && !withPhotos) {
@@ -457,6 +467,7 @@ export async function moveUpdate(
 		);
 		const id: string = rows[0].id;
 		await insertEntries(tx, id, toAnimalId, saved.entries);
+		await takeAwayLinks(tx, person!, animalId, updateId);
 		const record = (change: Omit<Change, 'actor'>) => recordChange(tx, { actor: { kind: 'person', personId: person!.id }, ...change });
 
 		const pinned = await tx.query(
@@ -502,6 +513,8 @@ export interface UpdateForm {
 	fields: UpdateFields;
 	/** Photos that already belong to the update. */
 	photos: PhotoTile[];
+	/** Health issues it can be about */
+	issues: IssueName[];
 }
 
 async function findAnimal(database: Pool, animalId: string, timeZone: string): Promise<UpdateForm['animal']> {
@@ -536,7 +549,8 @@ export async function getNewUpdateForm({ database, settings }: Store, person: Pe
 		animal: await findAnimal(database, animalId, timeZone),
 		metrics: formMetrics(settings, []),
 		fields: { ...startingUnits(settings.organization), when: ['now'], occurred: [writeLocalTime(now, timeZone)] },
-		photos: []
+		photos: [],
+		issues: await issuesToChoose(database, animalId)
 	};
 }
 
@@ -546,8 +560,10 @@ export async function getCorrectionForm({ database, settings }: Store, person: P
 	const saved = await findUpdate(database, animalId, updateId);
 	if (saved.removed || saved.movedTo) throw new NotFoundError();
 	const { timeZone } = settings.organization;
+	const issues = await issuesToChoose(database, animalId, updateId);
 	const fields: UpdateFields = {
 		...startingUnits(settings.organization),
+		issue: issues.filter((issue) => issue.linked).map((issue) => issue.id),
 		occurred: [writeLocalTime(saved.occurredAt, timeZone)],
 		note: [saved.note ?? ''],
 		version: [String(saved.version)]
@@ -569,7 +585,8 @@ export async function getCorrectionForm({ database, settings }: Store, person: P
 		animal: await findAnimal(database, animalId, timeZone),
 		metrics: formMetrics(settings, saved.entries),
 		fields,
-		photos: await photosOfUpdate(database, updateId, timeZone)
+		photos: await photosOfUpdate(database, updateId, timeZone),
+		issues
 	};
 }
 
@@ -593,6 +610,8 @@ export interface HistoryItem {
 	lines: Line[];
 	note: string | null;
 	edited: boolean;
+	/** The health issues it is about */
+	issues: IssueName[];
 	movedFrom: { id: string; name: string } | null;
 	/** Only this line is shown for an update that now belongs to another animal. */
 	movedTo: { id: string; name: string; when: string; by: string } | null;
@@ -645,7 +664,7 @@ export async function getCareRecord(
 	});
 
 	const { rows } = await database.query(
-		`SELECT u.id, u.occurred_at AS "occurredAt", u.note, u.version, u.moved_at AS "movedAt", ${entriesOf} AS entries,
+		`SELECT u.id, u.occurred_at AS "occurredAt", u.note, u.version, u.moved_at AS "movedAt", ${entriesOf} AS entries, ${issuesOf} AS issues,
 			(SELECT json_build_object('id', a.id, 'name', a.name) FROM foster_care.care_update n JOIN platform.animal a ON a.id = n.animal_id
 			 WHERE n.id = u.moved_to) AS "movedTo",
 			(SELECT name FROM platform.person WHERE id = u.moved_by) AS "movedBy",
@@ -665,6 +684,7 @@ export async function getCareRecord(
 			lines: describeEntries(row.entries, settings),
 			note: row.note,
 			edited: row.version > 1,
+			issues: row.issues,
 			movedFrom: row.movedFrom,
 			movedTo: row.movedTo && { ...row.movedTo, when: describeDayBriefly(row.movedAt, timeZone, now), by: row.movedBy }
 		});
@@ -715,6 +735,7 @@ export interface UpdatePage {
 	lines: Line[];
 	note: string | null;
 	photos: PhotoTile[];
+	issues: IssueName[];
 	/** Oldest last. */
 	earlier: { id: string; changedBy: string; changedWhen: string; when: string; lines: Line[]; note: string | null }[];
 	removed: boolean;
@@ -740,7 +761,7 @@ export async function getUpdatePage(
 	if (saved.removed && !canChange) throw new NotFoundError();
 	const { timeZone } = settings.organization;
 	const about = await database.query(
-		`SELECT (SELECT name FROM platform.person WHERE id = u.recorded_by) AS "recordedBy",
+		`SELECT (SELECT name FROM platform.person WHERE id = u.recorded_by) AS "recordedBy", ${issuesOf} AS issues,
 			(SELECT json_build_object('id', a.id, 'name', a.name) FROM foster_care.care_update n JOIN platform.animal a ON a.id = n.animal_id
 			 WHERE n.id = u.moved_to) AS "movedTo",
 			(SELECT json_build_object('id', a.id, 'name', a.name) FROM foster_care.care_update o JOIN platform.animal a ON a.id = o.animal_id
@@ -771,6 +792,7 @@ export async function getUpdatePage(
 		lines: describeEntries(saved.entries, settings),
 		note: saved.note,
 		photos: await photosOfUpdate(database, updateId, timeZone),
+		issues: about.rows[0].issues,
 		earlier: versions.rows.map((row) => ({
 			id: row.id,
 			changedBy: row.changedBy,

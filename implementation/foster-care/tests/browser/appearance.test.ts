@@ -76,7 +76,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		await expect(page.getByText('Add a name.')).toBeVisible();
 		await check('add-animal-needs-fixing');
 		await page.goto('/');
-		await page.getByRole('link', { name: 'Biscuit New photo today' }).click();
+		await page.getByRole('link', { name: /^Biscuit/ }).click();
 		await expect(page.getByRole('heading', { name: 'Biscuit', exact: true })).toBeVisible();
 		await check('animal-page');
 		await page.getByRole('link', { name: /Asleep in ten seconds/ }).click();

@@ -99,7 +99,7 @@ test('the chosen area is shown everywhere, whole, and can be adjusted again', as
 		expect(Math.abs((tile[name]?.[1] ?? 9) - (framed[name]?.[1] ?? 0)), name).toBeLessThan(0.03);
 	}
 	const address = new URL(page.url()).pathname;
-	for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }, { width: 900, height: 420 }]) {
+	for (const size of [{ width: 390, height: 844 }, { width: 1000, height: 800 }, { width: 900, height: 420 }]) {
 		await page.setViewportSize(size);
 		await page.goto('/');
 		await wholeHead(lead(page), `Home, ${size.width} wide`);
@@ -188,6 +188,8 @@ test('a chosen photo is moved and zoomed by dragging, the wheel, and two fingers
 	await press(page, 'Use this');
 	await page.getByRole('button', { name: 'Save 1 photo' }).click();
 	await expect(page.locator('.portrait image:not(.backdrop)')).toBeVisible();
+	// The large photo is only for screens narrower than the desktop layout.
+	if (test.info().project.name === 'desktop') await page.setViewportSize({ width: 1000, height: 800 });
 	await page.goto('/');
 	const [photo, words] = [await lead(page).boundingBox(), await page.locator('.lead-words').boundingBox()];
 	expect((photo?.y ?? 0) + (photo?.height ?? 0)).toBeLessThanOrEqual((words?.y ?? 0) + 1);

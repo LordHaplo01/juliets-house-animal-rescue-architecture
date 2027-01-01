@@ -4,7 +4,7 @@
 
 Solution Design
 
-Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, and 1b are built and deployed: the foundation, animals and photos, and the server version. One foster uses it. Piece 3, updates, is built but not yet tested or deployed.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31: the foundation, animals and photos, the server version, and updates. One foster uses it. Piece 4a, health issues, the desktop layout, and the weight chart, is built but not yet tested or deployed.
 
 Accepted decisions are recorded in these documents:
 
@@ -105,6 +105,9 @@ Each step is useful by itself.
    - A home page of the foster's animals with prominent photos
    - An Animal Page that is a tracker first: a large photo, weight, health information, care schedule, and history
    - The newest photo shown by default unless one is pinned
+   - Health issues, such as an injury, followed with check-ins and photos until resolved
+   - A desktop layout that puts measurements first
+   - A weight chart
    - Whole-litter weighing on one screen
    - Care schedules from rescue rules and foster reminders, showing what is due or overdue
    - Estimated birth dates
@@ -306,6 +309,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, and 1b are built and deployed. Piece 3, updates, is built. Release it after its tests pass in the server build and a fresh backup is saved.
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, and 3 are released. Piece 4a is built. Release it after its tests pass in the server build and a fresh backup is saved.
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first. No choice is marked urgent until the Health Director confirms them.
 3. Add workflow and sequence diagrams as the design is settled.

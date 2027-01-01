@@ -1,7 +1,11 @@
+import { describeWeight } from '../../weight.ts';
+import { describeDayBriefly } from '../platform/dates.ts';
 import type { Person } from '../platform/people.ts';
 import { latestFoster, type Resources, shortStatus } from './animals.ts';
+import type { IssueName } from './issue-links.ts';
 import { can, requirePermission } from './permissions.ts';
 import { displayPhotos, type ShownPhoto } from './photos.ts';
+import { latestChange, weightsOf } from './weights.ts';
 
 export interface AnimalCard {
 	id: string;
@@ -9,6 +13,10 @@ export interface AnimalCard {
 	status: string;
 	photo: ShownPhoto | null;
 	canAddPhoto: boolean;
+	canAddUpdate: boolean;
+	weight: { text: string; when: string; change: string | null } | null;
+	/** Health issues that are not resolved, open ones first */
+	issues: IssueName[];
 }
 
 export interface Home {
@@ -26,10 +34,12 @@ export async function getHome(
 	now = new Date()
 ): Promise<Home> {
 	requirePermission(person, 'view records');
-	const { timeZone } = settings.organization;
+	const { timeZone, units } = settings.organization;
 	const { rows } = await database.query(
 		`SELECT a.id, a.name, a.created_at AS "addedAt", ${latestFoster} AS "fosterId", newest.occurred_at AS photo,
-			latest.occurred_at AS update, coalesce(latest.weighed, false) AS weighed
+			latest.occurred_at AS update, coalesce(latest.weighed, false) AS weighed,
+			(SELECT coalesce(json_agg(json_build_object('id', i.id, 'title', i.title) ORDER BY i.status = 'watching', i.recorded_at DESC, i.id), '[]'::json)
+			 FROM foster_care.health_issue i WHERE i.animal_id = a.id AND i.removed_at IS NULL AND i.status <> 'resolved') AS issues
 		 FROM platform.animal a JOIN foster_care.foster_profile p ON p.animal_id = a.id
 		 LEFT JOIN LATERAL (
 			SELECT u.occurred_at, u.recorded_at FROM foster_care.update_photo ph
@@ -47,13 +57,28 @@ export async function getHome(
 		 ORDER BY newest.occurred_at DESC NULLS LAST, newest.recorded_at DESC NULLS LAST, a.created_at DESC, a.id`
 	);
 	const photos = await displayPhotos(database, rows.map((row) => row.id), timeZone);
+	const weights = await weightsOf(database, rows.map((row) => row.id), timeZone);
+	const lastWeight = (id: string): AnimalCard['weight'] => {
+		const own = weights.get(id) ?? [];
+		const latest = own.at(-1);
+		return (
+			latest && {
+				text: describeWeight(latest.grams, units.weight),
+				when: describeDayBriefly(latest.at, timeZone, now),
+				change: latestChange(own, units.weight)
+			}
+		) ?? null;
+	};
 	const cards = (wanted: typeof rows): AnimalCard[] =>
 		wanted.map((row) => ({
 			id: row.id,
 			name: row.name,
 			status: shortStatus({ photo: row.photo, update: row.update, weighed: row.weighed }, row.addedAt, timeZone, now),
 			photo: photos.get(row.id) ?? null,
-			canAddPhoto: can(person, 'change photos', row)
+			canAddPhoto: can(person, 'change photos', row),
+			canAddUpdate: can(person, 'change updates', row),
+			weight: lastWeight(row.id),
+			issues: row.issues
 		}));
 	return {
 		personName: person.name,

@@ -1465,6 +1465,263 @@ a:is(.metric, .entry):hover strong {
 	font-weight: 400;
 }
 
+/* Health issues */
+
+.health-issues {
+	margin-top: 2.25rem;
+}
+
+.issues {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+	gap: 0.6rem;
+	margin: 0.75rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.issue {
+	display: block;
+	height: 100%;
+	padding: 0.55rem 1rem;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-left: 0.35rem solid var(--accent);
+	border-radius: 0.9rem;
+	color: var(--text);
+	line-height: 1.4;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.issue strong,
+.issue .soft {
+	display: block;
+}
+
+.issue .soft {
+	font-size: 0.92rem;
+}
+
+.issue:hover strong {
+	text-decoration: underline;
+}
+
+.past-issues a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	color: var(--text-soft);
+}
+
+.issue-mark {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	font-size: 0.92rem;
+	font-weight: 650;
+}
+
+.issue-mark .icon {
+	color: var(--accent);
+}
+
+.description {
+	max-width: 42rem;
+	margin-top: 1.25rem;
+}
+
+.details dd.soft {
+	font-weight: 400;
+}
+
+.list-title {
+	margin-top: 1.75rem;
+}
+
+.issue-page {
+	max-width: 66rem;
+	margin: 0 auto;
+}
+
+.status-choice {
+	margin-top: 1.25rem;
+}
+
+.status-choice .label {
+	font-weight: 650;
+}
+
+.status-choice button {
+	padding-inline: 1.25rem;
+}
+
+.when-seen {
+	display: none;
+	margin-top: 0.75rem;
+}
+
+.vet:has(option[value='yes']:checked) .when-seen {
+	display: block;
+}
+
+.link-choice {
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	min-height: 3.25rem;
+	padding: 0.7rem 0;
+	cursor: pointer;
+}
+
+.link-choice input {
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+.link-words {
+	flex: 1;
+	min-width: 0;
+}
+
+.link-choice .photo {
+	flex: none;
+	width: 4.5rem;
+	aspect-ratio: 1;
+	border-radius: 0.9rem;
+}
+
+/* Weight chart */
+
+.latest-weight .change {
+	flex-basis: 100%;
+}
+
+.chart {
+	display: grid;
+	grid-template-columns: 6rem minmax(0, 1fr);
+	gap: 0 0.6rem;
+	margin-top: 1rem;
+}
+
+.chart svg {
+	display: block;
+	width: 100%;
+	overflow: visible;
+}
+
+.chart text {
+	fill: var(--text-soft);
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.weight-labels,
+.plot {
+	height: var(--chart-height, 11rem);
+}
+
+.weight-labels text {
+	text-anchor: end;
+}
+
+.plot {
+	/* Lets a finger still scroll the page */
+	touch-action: pan-y;
+}
+
+.plot .grid {
+	stroke: var(--border);
+}
+
+.plot .pointer {
+	stroke: var(--control-border);
+}
+
+.weight-line {
+	stroke: var(--accent);
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.plot circle {
+	fill: var(--accent);
+	stroke: var(--background);
+	stroke-width: 2;
+}
+
+.date-labels {
+	grid-column: 2;
+	height: 1.5rem;
+}
+
+.date-labels text {
+	text-anchor: middle;
+}
+
+/* The middle date needs room between the other two. */
+@media (max-width: 34rem) {
+	.date-labels text:not(.first, .last):not(:only-child) {
+		display: none;
+	}
+}
+
+.date-labels .first {
+	text-anchor: start;
+}
+
+.date-labels .last {
+	text-anchor: end;
+}
+
+.chart-notes {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 1.25rem;
+	min-height: 2.75rem;
+	font-size: 0.92rem;
+}
+
+.chart-notes strong {
+	color: var(--text);
+}
+
+.chart-notes > a,
+.chart-notes summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	color: var(--text-soft);
+	cursor: pointer;
+}
+
+.chart-notes summary {
+	text-decoration: underline;
+}
+
+.chart-notes details[open] {
+	flex-basis: 100%;
+}
+
+.chart-notes table {
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.chart-notes :is(th, td) {
+	padding: 0.3rem 1.5rem 0.3rem 0;
+	border-bottom: 1px solid var(--border);
+	text-align: left;
+}
+
+.tall-only {
+	display: none;
+}
+
 /* Adjust photo */
 
 .adjuster {
@@ -1594,6 +1851,338 @@ button.tool {
 
 	.identity {
 		margin-top: 0.5rem;
+	}
+}
+
+@media (max-width: 63.99rem) {
+	.desktop-only {
+		display: none !important;
+	}
+}
+
+/* Large screens: measurements first, and nothing floats over them. */
+@media (min-width: 64rem) {
+	.phone-only {
+		display: none !important;
+	}
+
+	.page:has(.wide) {
+		max-width: 200rem;
+	}
+
+	.page:has(.animal-page) main {
+		padding-top: 0;
+	}
+
+	.animal-page {
+		display: grid;
+		grid-template:
+			'top top top' auto
+			'side main history' auto
+			'side photos history' 1fr / 13rem minmax(0, 1fr) clamp(16rem, 24vw, 26rem);
+		gap: 0 1.4rem;
+		align-items: start;
+	}
+
+	.page-top {
+		grid-area: top;
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		min-height: 2.75rem;
+		margin-bottom: 0.4rem;
+	}
+
+	.page-top h1 {
+		min-width: 0;
+		font-size: 1.9rem;
+	}
+
+	.page-actions {
+		display: flex;
+		flex: none;
+		gap: 0.75rem;
+		margin-left: auto;
+	}
+
+	.page-actions .button {
+		min-height: 2.75rem;
+		padding-inline: 1.25rem;
+	}
+
+	.profile {
+		grid-area: side;
+		display: block;
+	}
+
+	.portrait .photo {
+		width: 100%;
+		max-height: 20rem;
+	}
+
+	.identity {
+		margin-top: 0.9rem;
+	}
+
+	.personal-line {
+		font-size: 1.1rem;
+	}
+
+	.identity .details {
+		flex-direction: column;
+		gap: 0.6rem;
+		margin-top: 0.9rem;
+	}
+
+	.measurements {
+		grid-area: main;
+		min-width: 0;
+	}
+
+	.history-column {
+		grid-area: history;
+		min-width: 0;
+	}
+
+	.photos-column {
+		grid-area: photos;
+		min-width: 0;
+		padding-top: 1.5rem;
+	}
+
+	.animal-page :is(.health-issues, .history, .photos) {
+		margin-top: 0;
+	}
+
+	.animal-page .health {
+		margin-top: 0.75rem;
+	}
+
+	/* The cards say what they are. The heading stays for screen readers. */
+	.health-title {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.animal-page h2 {
+		font-size: 1.2rem;
+	}
+
+	.animal-page :is(.issues, .metrics) {
+		gap: 0.5rem;
+		margin-top: 0.5rem;
+	}
+
+	/* Four issues fit in one row beside the history. */
+	.animal-page .issues {
+		grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr));
+	}
+
+	.animal-page .health-issues .button {
+		min-height: 2.25rem;
+	}
+
+	.past-issues a {
+		min-height: 2rem;
+	}
+
+	.chart-notes,
+	.chart-notes > a,
+	.chart-notes summary {
+		min-height: 2rem;
+	}
+
+	.weight-area {
+		padding: 0.7rem 1.1rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 1.1rem;
+		--chart-height: 7.5rem;
+	}
+
+	.weight-area .latest-weight {
+		flex-direction: column;
+		align-items: flex-start;
+		justify-content: center;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+	}
+
+	.weight-area .latest-weight strong {
+		flex-basis: 100%;
+	}
+
+	.weight-area .button {
+		min-height: 2.5rem;
+	}
+
+	.weight-area .chart {
+		margin-top: 0.4rem;
+	}
+
+	.weight-area .plot circle {
+		stroke: var(--surface);
+	}
+
+	.metrics {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.metrics li {
+		border: 0;
+	}
+
+	.metric {
+		flex-wrap: wrap;
+		align-content: flex-start;
+		gap: 0 0.5rem;
+		height: 100%;
+		min-height: 3.5rem;
+		padding: 0.45rem 0.9rem;
+		background: var(--surface);
+		border: 1px solid var(--border);
+		border-radius: 0.9rem;
+		line-height: 1.4;
+	}
+
+	.metric-name {
+		flex: 1 0 100%;
+		font-size: 0.92rem;
+		color: var(--text-soft);
+	}
+
+	.metric > .icon {
+		display: none;
+	}
+
+	.metric-value .soft {
+		font-size: 0.92rem;
+	}
+
+	.history .note-text {
+		max-width: 42rem;
+	}
+
+	.animal-page .photos {
+		--across: 3;
+	}
+
+	.animal-table {
+		width: 100%;
+		max-width: 110rem;
+		margin-top: 1rem;
+		border-collapse: collapse;
+		text-align: left;
+	}
+
+	.animal-table :is(th, td) {
+		padding: 0.45rem 1.25rem 0.45rem 0;
+		border-bottom: 1px solid var(--border);
+		font-weight: 400;
+		vertical-align: middle;
+	}
+
+	.animal-table thead th {
+		font-size: 0.92rem;
+		color: var(--text-soft);
+	}
+
+	.row-link {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		color: var(--text);
+		font-size: 1.12rem;
+		font-weight: 650;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.row-link:hover {
+		text-decoration: underline;
+	}
+
+	.row-link .photo {
+		flex: none;
+		width: 3.75rem;
+		aspect-ratio: 1;
+		border-radius: 0.9rem;
+	}
+
+	.issue-link {
+		display: block;
+		width: fit-content;
+		min-height: 1.6rem;
+		overflow-wrap: anywhere;
+	}
+
+	.row-actions {
+		white-space: nowrap;
+	}
+
+	.row-actions a {
+		display: inline-grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+}
+
+@media (min-width: 80rem) {
+	.metrics {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.weight-area {
+		display: grid;
+		grid-template-columns: 14rem minmax(0, 1fr);
+		gap: 1.25rem;
+	}
+
+	.animal-page .photos {
+		--across: 4;
+	}
+}
+
+@media (min-width: 64rem) and (min-height: 50rem) {
+	.weight-area {
+		--chart-height: 11rem;
+	}
+}
+
+/* Tall screens, such as one turned on its side, have room for every metric. */
+@media (min-width: 64rem) and (min-height: 75rem) {
+	.weight-area {
+		--chart-height: 18rem;
+	}
+
+	.health > .more {
+		display: none;
+	}
+
+	.tall-only {
+		display: block;
+	}
+}
+
+/* Very wide screens have a fourth column. */
+@media (min-width: 140rem) {
+	.animal-page {
+		grid-template:
+			'top top top top' auto
+			'side main history photos' auto / 17rem minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr);
+		gap: 0 2rem;
+	}
+
+	.photos-column {
+		padding-top: 0;
 	}
 }
 

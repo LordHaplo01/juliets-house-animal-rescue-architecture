@@ -8,7 +8,7 @@ This specification is limited to Version 1. Later ideas are kept in the [Foster 
 
 ## Status
 
-Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, and 1b are built and deployed: sign-in, animals, and photos, running on the server for one foster. Updates are built but not deployed. Care status and care schedules are not built yet.
+Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster: sign-in, animals, photos, and updates. Health issues, the desktop layout, and the weight chart are built but not yet tested or deployed. Care status and care schedules are not built yet.
 
 Foster Care is the first slice of Foster Management. The rest of Foster Management is not defined here.
 
@@ -74,9 +74,10 @@ Version 1 is delivered in four steps. Each step is useful by itself.
 1. The foster opens a home page of current animals with prominent photos.
 2. The foster selects an animal and sees a large photo, followed by its weight, health information, care schedule, and history.
 3. The foster records an update, such as a photo, note, weight, or health observation.
-4. The foster can weigh a whole litter on one screen.
-5. The care schedule shows what is due or overdue. The foster can add reminders for one animal.
-6. When an animal's situation changes, the foster records a new care status.
+4. The foster can follow a health issue, such as an injury, with check-ins and photos until it is resolved.
+5. The foster can weigh a whole litter on one screen.
+6. The care schedule shows what is due or overdue. The foster can add reminders for one animal.
+7. When an animal's situation changes, the foster records a new care status.
 
 ## Step 2: Requests by Email
 
@@ -111,6 +112,8 @@ Version 1 is delivered in four steps. Each step is useful by itself.
 - The organization can mark a choice as urgent. Recording it saves the update and tells the foster to call, using contacts from settings.
 - Weights for a whole litter can be entered on one screen. Each weight belongs to one animal, and an animal left blank is not recorded.
 - Weights are shown in the unit the organization chooses, whichever unit was entered.
+- A health issue needs only a title. An animal can have several, and each is open, watching, or resolved. A resolved issue can be reopened.
+- An update can be linked to one or more of the animal's health issues as a check-in. Only a person changes an issue's status.
 - A birth date can be estimated and is shown as an estimate.
 - A value that looks like a typing error brings up a question. It never prevents saving.
 - Every part of an update can be corrected. The earlier version is kept.
@@ -194,6 +197,7 @@ Each animal has one current care status:
 | --- | --- |
 | Animal record | The platform's working record of one animal, identified by a platform identifier. |
 | Update | Anything a foster chooses to record about an animal at a point in time. |
+| Health issue | Something about one animal's health that is followed over time, with its check-ins, photos, and status. |
 | Care status history | Each care status, with its date and optional note. |
 | Adoption details | Optional information recorded when an animal is adopted. |
 | Care schedule | The rescue rules and foster reminders that apply to one animal, with any adjustments. |

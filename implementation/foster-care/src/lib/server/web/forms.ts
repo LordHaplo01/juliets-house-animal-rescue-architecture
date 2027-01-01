@@ -1,4 +1,5 @@
 import { type AnimalFields, animalFieldNames } from '../foster-care/animals.ts';
+import { type IssueFields, issueFieldNames } from '../foster-care/issues.ts';
 import { type UpdateFields, updateFieldNames } from '../foster-care/updates.ts';
 
 /** A text field from a form. A file sent in its place counts as blank. */
@@ -9,6 +10,10 @@ export function text(form: FormData, name: string): string {
 
 export function animalFields(form: FormData): AnimalFields {
 	return Object.fromEntries(animalFieldNames.map((name) => [name, text(form, name)]));
+}
+
+export function issueFields(form: FormData): IssueFields {
+	return Object.fromEntries(issueFieldNames.map((name) => [name, text(form, name)]));
 }
 
 /** Every value of each known field, because several choices can be selected. */

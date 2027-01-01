@@ -43,6 +43,8 @@ health:
       highest: 50000
       # Percent. A weight this different from the last one is questioned.
       askAtChange: 25
+      # The chart leaves its line open after this many days without a weight.
+      breakAfterDays: 14
     temperature:
       # In Celsius.
       lowest: 32

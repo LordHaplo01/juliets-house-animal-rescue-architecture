@@ -111,7 +111,7 @@ Publishing an Observation Report does not create an Intake or an official animal
 
 ## Foster Care
 
-The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Pieces 1a, 2, and 1b are built and deployed: sign-in, animals, and photos, running on the server for one foster.
+The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster: sign-in, animals, photos, and updates.
 
 ---
 
@@ -170,6 +170,12 @@ A communication channel, such as SMS or email, is a way to deliver messages and 
 A question or concern raised in a Channel. It has a subject, status, participants, conversation, photos, and history.
 
 A Request is not a Task and does not replace a phone call for urgent concerns.
+
+---
+
+## Health Issue
+
+Something about one animal's health that is followed over time, such as an injury. It is open, watching, or resolved, and Updates can be linked to it as check-ins. It is a record, not a diagnosis or a conversation. A Health Request asks other people for help.
 
 ---
 

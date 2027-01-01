@@ -9,9 +9,11 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const app = application();
 	const start = await getNewUpdateForm(app, locals.person, params.id);
+	// "Add check-in" opens the form with its issue already chosen.
+	const issue = start.issues.filter((item) => item.id === url.searchParams.get('issue')).map((item) => item.id);
 	return {
 		// The keys stay the same if saving is tried again, so nothing is added twice.
-		start: { ...start, fields: { ...start.fields, requestKey: [randomUUID()] } },
+		start: { ...start, fields: { ...start.fields, issue, requestKey: [randomUUID()] } },
 		photoKey: randomUUID(),
 		wanted: url.searchParams.get('metric'),
 		maximumMegabytes: app.settings.photos.maximumMegabytes

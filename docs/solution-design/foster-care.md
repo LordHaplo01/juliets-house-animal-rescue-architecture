@@ -8,7 +8,7 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Pieces 1a, 2, and 1b are built and deployed: the foundation, animals and photos, and the server version. Piece 3, updates, is built but not yet tested or deployed. All tests run in the server's image build. Steps 2 to 4 each need their own approved design.
+Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31: the foundation, animals and photos, the server version, and updates. Piece 4a, health issues, the desktop layout, and the weight chart, is built but not yet tested or deployed. All tests run in the server's image build. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -158,6 +158,8 @@ The designs are mobile first. The foster approved rough mockups of Home and the 
 
 ## Home
 
+These describe the phone. Screens 64rem and wider use the [desktop layout](#desktop-layout).
+
 1. **Lead animal:** the current animal with the newest photo, shown large.
 2. **Other current animals:** smaller, ordered by newest photo.
 3. **Past animals:** a separate row for animals that were adopted, transferred, or returned.
@@ -165,7 +167,7 @@ The designs are mobile first. The foster approved rough mockups of Home and the 
 
 Each animal shows its name and a short status, such as "Weight due" or "Weighed this morning". If no rule or reminder applies, it shows the latest update without suggesting that something is missing.
 
-An animal's display photo is its newest that can be shown, unless one is pinned. An animal without a photo has a simple placeholder and an "Add photo" button. "Weigh litter" and "Add animal" are also on this screen.
+An animal's display photo is its newest that can be shown, unless one is pinned. An animal without a photo has a simple placeholder and an "Add photo" button. An animal with an open [health issue](#health-issues) has a small mark with the number of issues, in words and not only color. "Weigh litter" and "Add animal" are also on this screen.
 
 ## Animal Page
 
@@ -200,14 +202,47 @@ An animal's display photo is its newest that can be shown, unless one is pinned.
 ```
 
 1. **Photo and identity:** name, species, age, and an optional personal line written by the foster.
-2. **Weight:** latest value, change, and chart.
-3. **Health metrics:** latest value and when it was recorded. Tapping a metric opens its entry form.
-4. **Care schedule:** what is due, overdue, or next, and whether it comes from a rescue rule or the foster.
-5. **History:** a plain list by date that can be filtered by type. It has no likes, comments, or feed features.
+2. **Open health issues:** shown before weight when there are any. See [Health Issues](#health-issues).
+3. **Weight:** latest value, change, and chart.
+4. **Health metrics:** latest value and when it was recorded. Tapping a metric opens its entry form.
+5. **Care schedule:** what is due, overdue, or next, and whether it comes from a rescue rule or the foster.
+6. **History:** a plain list by date that can be filtered by type. It has no likes, comments, or feed features.
 
-"Add photo" stays within reach at the bottom of the screen. "Ask for help" is added in step 2 and is not shown as a disabled button before then.
+On a phone, "Add update" and "Add photo" stay within reach at the bottom of the screen. "Ask for help" is added in step 2 and is not shown as a disabled button before then.
 
 If the animal's age is unknown, the page suggests adding an estimate and explains that age-based care will then appear.
+
+## Desktop Layout
+
+Screens 64rem and wider put measurements first. Narrower screens keep the phone layout.
+
+```text
++--------------------------------------------------------------------------------+
+| < Home   Biscuit                                  [ Add update ] [ Add photo ] |
++---------------+--------------------------------------------+-------------------+
+| +-----------+ | OPEN ISSUES                   [ Add issue ]| HISTORY           |
+| |  photo    | | Nose injury   Open      Checked yesterday  | Today             |
+| |  220 px   | | Sneezing      Watching  Checked today      |  2 lb 0.1 oz      |
+| +-----------+ +--------------------------------------------+  Ate well         |
+| Cat, 9 weeks  | WEIGHT  2 lb 0.1 oz     [ chart           ]| Yesterday         |
+| Female        | +1.5 oz over 3 days     [                 ]|  Soft             |
+|               +--------------+--------------+--------------+  Nose injury      |
+| LITTERMATES   | Eating       | Stool        | Urine        |                   |
+| ( ) ( ) ( )   | Ate well     | Soft         | Not recorded |                   |
+|               +--------------+--------------+--------------+                   |
+|               | Eyes, nose   | Energy       | Temperature  |                   |
+|               +--------------+--------------+--------------+                   |
+|               | More metrics, then photos, newest first    |                   |
++---------------+--------------------------------------------+-------------------+
+```
+
+- **The no-scrolling rule:** on a 1920x1080 screen, open issues, weight with its chart, and every metric that is shown first are visible without scrolling. It holds for up to four open issues. More issues are still listed, but may push metrics down.
+- A browser's own bars take part of the screen, and Windows often enlarges everything to 125%. The rule is therefore tested with page areas of 1920x900, 1536x730, and 3440x1300.
+- **Very wide screens:** the page uses the full width, up to about 200rem. From about 140rem, photos move to a fourth column, newest first. Columns grow, but lines of text stay short enough to read easily. Forms keep their narrower width.
+- **Tall screens**, such as one turned on its side, show every metric without "More", and a taller chart. This is tested with a page area of 1440x2400, where nothing may overflow or be cut off.
+- "Add update" and "Add photo" are in the page header. Nothing floats over the content.
+- **Home** is a compact table of every animal the person fosters: small photo, name, last weight and change, latest update, and open issues. Animals with other fosters are in a second table. There is no large lead photo.
+- The keyboard and a screen reader follow the columns from left to right: identity, measurements, history, and then photos.
 
 ## Metrics
 
@@ -225,7 +260,7 @@ If the animal's age is unknown, the page suggests adding an estimate and explain
 
 **Weights**
 
-- People see weights in pounds and ounces everywhere: the form, the Animal Page, history, and later the chart and emails. This is an organization setting, so another organization can choose grams. Temperatures start in °F.
+- People see weights in pounds and ounces everywhere: the form, the Animal Page, history, the chart, and later emails. This is an organization setting, so another organization can choose grams. Temperatures start in °F.
 - Pounds and ounces are two boxes, with ounces to one decimal, such as 2 lb 3.5 oz. Grams can be entered instead and are still shown in pounds and ounces.
 - Under one pound, only ounces are shown, such as 14.5 oz.
 - Changes are shown in ounces, such as "+1.5 oz".
@@ -268,6 +303,51 @@ An update saved for the wrong animal can be moved by someone who can edit both a
 
 An update moved by mistake can be moved back.
 
+## Health Issues
+
+An issue is something about one animal's health that a foster wants to follow over time, such as "Nose injury". An animal can have several.
+
+| Field | Values |
+| --- | --- |
+| Title | The only required field, up to 60 characters |
+| Start date | A date, not in the future |
+| Body area | A few words |
+| Description | A longer note |
+| Seen by a vet | Yes or no, and the date if yes |
+| Contagious to other cats | Yes, no, or not sure |
+| Photos | Saved as the first check-in |
+
+A blank field means "Not recorded". For example, a blank "contagious" never appears as "no".
+
+**Status**
+
+| Status | Meaning |
+| --- | --- |
+| Open | Needs attention. A new issue starts here. |
+| Watching | Being watched, such as while it heals |
+| Resolved | Finished. It moves to a list of past issues and can be reopened. |
+
+"Open issues" on the Animal Page and Home include Open and Watching. Only a person changes a status. The application never suggests one, and check-ins don't change it.
+
+**Check-ins**
+
+- A check-in is a normal [update](#entry-form) linked to an issue. It can hold a note, photos, metrics, and medication, and it follows the same rules for typing errors, corrections, removal, and urgent choices.
+- "Add check-in" on an issue opens the update form with that issue already chosen. The form also lists the animal's other open issues, so one update can be about several.
+- Updates and photos that are already saved can be linked from the issue's page. A link can be taken away. Neither marks the update as edited, and both are recorded.
+- A linked update stays in the animal's history, with the issue's title beside it.
+
+**The issue's page**
+
+1. Title, status, and details, with buttons to add a check-in, change the status, and edit
+2. Photos from all check-ins, oldest first, with the date of each, so healing can be compared
+3. Check-ins and status changes, newest first
+
+**Editing and removing** work as they do for updates: the earlier version is kept, a save based on an older copy is refused, and a removed issue can be restored. Removing an issue leaves its updates and photos in the animal's history.
+
+**Moving an update to another animal** takes away its links, because an issue belongs to one animal. The move screen says so first.
+
+There is no tagging, commenting, or notification. The application records what the foster enters and never diagnoses or gives advice.
+
 ## Urgent Choices
 
 Settings can mark a choice as urgent, such as black or tarry stool.
@@ -282,8 +362,12 @@ The message and contact are loaded with the form. **If saving fails, the message
 ## Weight Chart
 
 - The horizontal axis uses real dates, so uneven intervals look uneven.
-- The line breaks where the gap between weights is longer than a length set in settings. Missing days are never filled in.
+- The line breaks where there is no weight for more than 14 days. Settings can change the number. Missing days are never filled in.
 - With fewer than three weights, the page shows numbers instead of a chart.
+- The chart shows the last 30 days, or the last 90 if fewer than 6 weights fall in those 30. A link shows all weights. Weights are labeled in pounds and ounces, or in the organization's unit.
+- The weight axis doesn't start at zero, so small changes can be seen. Its labels show the range.
+- The change compares the latest weight with the last one from an earlier day.
+- The server draws the chart, without a chart library, so it also works without scripts.
 - A change always states the period it covers, such as "+1.5 oz over 3 days".
 - The target growth line appears only for the dates when a growth rule applies. It starts from the first weight recorded in that period.
 - The chart has a text summary and a table of the same values.
@@ -353,6 +437,9 @@ erDiagram
     UPDATE_PHOTO ||--o| PHOTO_FRAMING : "is shown with"
     DOCUMENT ||--o| UPDATE_PHOTO : "is used by"
     DOCUMENT ||--o{ DOCUMENT_VERSION : "is displayed as"
+    ANIMAL ||--o{ HEALTH_ISSUE : has
+    HEALTH_ISSUE ||--o{ ISSUE_UPDATE : "is followed by"
+    CARE_UPDATE ||--o{ ISSUE_UPDATE : "is about"
     ANIMAL ||--o{ FOSTER_REMINDER : has
     FOSTER_REMINDER ||--o{ REMINDER_COMPLETION : "is completed by"
 
@@ -420,6 +507,28 @@ erDiagram
         text label_at_entry
         boolean urgent_at_entry
     }
+    HEALTH_ISSUE {
+        uuid id PK
+        uuid animal_id FK
+        uuid recorded_by FK
+        uuid request_key UK
+        timestamptz recorded_at
+        text title
+        text status
+        date started_on "optional"
+        text body_area "optional"
+        text description "optional"
+        boolean seen_by_vet "optional"
+        date vet_seen_on "optional"
+        text contagious "optional"
+        integer version
+        timestamptz removed_at "optional"
+    }
+    ISSUE_UPDATE {
+        uuid issue_id PK
+        uuid update_id PK
+        uuid animal_id FK
+    }
     PHOTO_FRAMING {
         uuid photo_id PK
         integer turns
@@ -454,6 +563,7 @@ erDiagram
 - **Choices** keep the label used at the time, so later settings changes do not rewrite history.
 - **Care status** adds a row for each change. The current status is the one with the latest date. If dates match, the most recently recorded one is current.
 - **A moved update** is saved again under the right animal, and its photos are attached there. The first copy stays, hidden and linked to the new one, so nothing is deleted. Charts, schedules, and latest values use only the new one.
+- **A health issue** belongs to one animal. The database refuses a link between an issue and another animal's update. Photos belong to updates, never directly to an issue, so there is one way to store them.
 - **Version numbers** are kept on every record that can be edited, so a save based on an older copy is refused.
 - **Assignment** has start and end dates. An animal has at most one current foster.
 - **Adoption details** are in their own table so that ordinary animal queries cannot return them by accident.
@@ -471,6 +581,7 @@ Every server action checks permission in the Foster Care services. Hiding a butt
 | View adoption details about people | Yes | No | No | Yes |
 | Change adoption details | Yes | No | No | Yes |
 | Add or correct updates and photos | Yes | No | Yes | Yes |
+| Add or change a health issue, its status, and its links | Yes | No | Yes | Yes |
 | Move an update to another animal | If they can edit both | No | Yes | Yes |
 | Change identity, litter, or care status | Yes | No | Yes | Yes |
 | Add or change foster reminders | Yes | No | No | No |
@@ -664,7 +775,7 @@ Settings are in one YAML file outside the repository. It is mounted read-only an
 | Section | Contents |
 | --- | --- |
 | Organization | Name, branding, time zone, and the units people see |
-| Health | Changes to the built-in metrics: order, labels, choices, urgent choices, accepted ranges, and how different a weight must be before the form asks |
+| Health | Changes to the built-in metrics: order, labels, choices, urgent choices, accepted ranges, how different a weight must be before the form asks, and how many days without a weight break the chart line (14 unless changed) |
 | Rescue rules | Care rules, growth rules, and window start times |
 | Contacts | Roles or names, phone numbers, and which urgent choices use them |
 | Photos | Size limits |
@@ -688,6 +799,7 @@ Every change to a record is saved with who made it, when, what changed, and the 
 - Correcting an update keeps the earlier version. An "Edited" label opens it.
 - Moving an update is recorded for both animals, with who moved it and when. Its earlier versions stay with it.
 - Removing an update hides it and records who removed it. It can be restored.
+- Every change to a health issue is recorded, including its status, its links, and its removal. Its earlier versions can be opened.
 - Care schedules and charts use the corrected values.
 - Changes to adoption details have the same visibility as the details themselves. Others do not see them in the history.
 - If a photo or detail must be erased for privacy, an operator uses a documented command. The history shows that something was erased, by whom, and why, but not its content. Backups that contain it expire on their normal schedule.
@@ -796,6 +908,7 @@ A cleanup job reports photo files that still have no database record after 24 ho
 | Permission tests | Every action in the [permission table](#permissions), for every role and for someone not signed in |
 | Photo tests | Each displayable format, rotation, damaged and oversized files, HEIC files kept without a display version, and proof that no display version contains location data |
 | Browser tests | The main tasks on phone and desktop sizes, in light and dark modes |
+| Layout tests | The [no-scrolling rule](#desktop-layout) at all three sizes, with four open issues and every metric filled in, nothing floating over content, and nothing overflowing on a tall screen |
 | Accessibility | Automated checks, plus keyboard and screen reader use by a person |
 | Restore test | The steps above |
 | Foster review | The foster completes real tasks on their own phone |
@@ -845,8 +958,8 @@ The server builds the image from a commit, through its deployment tool, Komodo. 
 
 Two limits apply:
 
-- The version before piece 3 has a stricter check, so it can't start after piece 3 has updated the database. Going back that far means restoring a backup. Take one just before releasing piece 3.
-- An earlier version refuses a settings file with sections it doesn't know. Remove them before going back.
+- The version before piece 3 has a stricter check, so it can't start after piece 3 has updated the database. Going back that far means restoring the backup from just before that release.
+- An earlier version refuses a settings file with sections or settings it doesn't know. Add a new one only after the version that knows it is running, and remove it before going back. Piece 4a adds `breakAfterDays` under weight.
 
 The Docker Compose repository remains the only way to deploy. The public address is set when the application starts, so another organization can use the same image. It is not recorded in this repository.
 
@@ -869,7 +982,7 @@ The local database and photos are kept in the operator's private folder, outside
 
 # Build Order
 
-Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. All three are built and deployed. Piece 3 is built on a branch and not yet tested or deployed. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
+Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Piece 3 followed, and all four are released and running on the server as of 2026-12-31. Piece 4a is built on a branch and not yet tested or deployed. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
 
 | Piece | Result |
 | --- | --- |
@@ -877,7 +990,8 @@ Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both
 | 2. Animals and photos | The foster can add animals and photos and see Home and a basic Animal Page. **First real use**, on the foster's own computer. |
 | 1b. Deployed foundation | The application is deployed at its own address and backed up, and a restore has succeeded. The local record is moved, and the foster can sign in on a phone. |
 | 3. Updates | Weight, health metrics, notes, history, corrections, moves to the right animal, questions about typing errors, and urgent choices |
-| 4. Weight | Chart, changes over time, and whole-litter weigh-in |
+| 4a. Issues, desktop, and chart | Health issues, the desktop layout, and the weight chart with changes over time |
+| 4b. Litter weigh-in | One screen to weigh a whole litter |
 | 5. Care status | Status changes, past animals, Remembered, and adoption details |
 | 6. Care schedules | Rescue rules, foster reminders, and the growth line |
 | 7. Finish | Home screen installation, accessibility review, and changes from the foster's use |
@@ -895,6 +1009,8 @@ This section is an outline. Each step needs its own design before it is built.
 | 2. Requests by email | Animals, people without sign-in, roles, permissions, photos without location data, change history, and settings | Channel and Request tables, message content, and delivery |
 | 3. Email replies | People matched by email within a Request, and saved history | Confirming the sender, matching replies, handling unclear ones, and [rule adjustments](#rule-adjustments) for when the Health Director joins |
 | 4. Messaging bot | The same services for saving updates and photos, and the same schedule calculation | Linking a messaging account to a person, and choosing which reminders to send |
+
+**Health issues and Requests.** A Health Request is a conversation with other people. A health issue is the foster's own record. In step 2, a Request can be linked to an issue through a new table that belongs to Foster Care, so Channels and Requests stay shared and know nothing about issues. An issue can have several Requests, or none. Each keeps its own status: resolving one doesn't resolve the other. Nothing in an issue is sent to anyone until the foster raises a Request and sees what it will include. Existing tables don't need to change.
 
 **Delivery pattern.** The application saves a Request and a "to be delivered" record in one transaction. It then hands the message to n8n over a private, authenticated connection. n8n sends it and reports the result, which the application records. n8n does not read or write the platform database and makes no decisions about recipients or permissions. A failed delivery never removes the Request.
 
