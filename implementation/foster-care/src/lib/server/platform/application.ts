@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { Pool } from 'pg';
-import { checkBodySizeLimit, ConfigurationError, type Environment, readConfiguration } from './configuration.ts';
+import { type AssistantConfiguration, checkBodySizeLimit, ConfigurationError, type Environment, readConfiguration } from './configuration.ts';
 import { isDatabaseUnavailable, openDatabase } from './database.ts';
 import { DocumentStore } from './documents.ts';
 import { describeError, log } from './log.ts';
@@ -16,6 +16,9 @@ export interface Application {
 	documents: DocumentStore;
 	preparation: PhotoPreparation;
 	uploadLimit: RateLimit;
+	intakeAssistant: AssistantConfiguration | null;
+	/** For each person */
+	intakeAssistantLimit: RateLimit;
 	signIn: SignIn;
 	signInLimit: RateLimit;
 	/** Records changed settings. Does nothing once that has been done. */
@@ -61,6 +64,8 @@ export async function startApplication(environment: Environment, { checkBodySize
 		documents,
 		preparation,
 		uploadLimit: new RateLimit(200, 10 * 60_000),
+		intakeAssistant: configuration.intakeAssistant,
+		intakeAssistantLimit: new RateLimit(20, 10 * 60_000),
 		signIn: new SignIn(configuration.signIn, configuration.origin),
 		signInLimit: new RateLimit(60, 60_000),
 		recordSettings
@@ -78,7 +83,7 @@ export async function startApplication(environment: Environment, { checkBodySize
 	const minutes = (count: number, work: () => Promise<unknown>) =>
 		setInterval(() => work().catch((error) => log('error', 'maintenance_failed', describeError(error))), count * 60_000).unref();
 	maintenance = [minutes(5, () => preparation.wake()), minutes(6 * 60, () => documents.checkFiles(database))];
-	log('info', 'started');
+	log('info', 'started', { intakeAssistant: configuration.intakeAssistant ? 'on' : 'off' });
 }
 
 export function application(): Application {

@@ -8,9 +8,9 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, and health issues with the desktop layout and weight chart. All tests run in the server's image build. The server runs the two-container version, confirmed by the owner on 2027-01-01.
+Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, health issues with the desktop layout and weight chart, and the redesign. All tests run in the server's image build. The server runs the two-container version, confirmed by the owner on 2027-01-01.
 
-The redesign, piece 4c, is built but not released. The owner approved its mockup on 2027-01-01. The design of [Intake](#intake), piece 4d, was approved the same day, and it is not built. Steps 2 to 4 each need their own approved design.
+[Intake](#intake), piece 4d, is built but not released. Its design was approved on 2027-01-01. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -134,7 +134,7 @@ flowchart LR
 
 **Notes**
 
-- Dotted lines are not built yet. The intake assistant belongs to step 1, piece 4d, and is optional. Delivery belongs to steps 2 to 4.
+- Dotted lines are not running yet. The intake assistant belongs to step 1, piece 4d. It is built but not released, and it is optional. Delivery belongs to steps 2 to 4 and is not built.
 - The proxy handles HTTPS and routing. It does not sign people in to Foster Care or supply identity.
 - The application and database have no public ports. Inside the stack, only the application can reach the database and photo storage. The operator's backup tool copies the files on the server.
 - Laundry is not shown because step 1 does not connect to it. It keeps its current address.
@@ -172,7 +172,7 @@ The designs are mobile first. The owner approved a mockup of the redesign, piece
 Every page has the same top bar.
 
 - **Name:** "Foster Care", with the organization's name beneath it.
-- **Main navigation:** Animals and Intake. Intake appears when piece 4d is released, and only for people who may [add an intake](#permissions).
+- **Main navigation:** Animals and Intake. Intake appears only for people who may [add an intake](#permissions).
 - **Account menu:** a round button with the person's initial. It holds Appearance (Auto, Light, or Dark) and "Sign out", which move here from the footer. The footer is removed if nothing is left in it.
 
 The menu works with a keyboard. It closes with Escape or a click outside, and returns focus to its button. Without scripts, a person can still open it and sign out, and the page follows the device's light or dark mode.
@@ -187,7 +187,7 @@ The title is "Your fosters".
 
 ```text
 +--------------------------------------------------------------------------------+
-| Foster Care      Animals                                                  ( F )|
+| Foster Care      Animals  Intake                                          ( F )|
 | Organization                                                                   |
 +--------------------------------------------------------------------------------+
 | Your fosters                                                    [ Add animal ] |
@@ -215,7 +215,9 @@ The title is "Your fosters".
 - Open issues are shown in words, not only color.
 - An animal without a photo has a simple placeholder.
 
-Later pieces add to this page: animals that need a foster in piece 4d, "Weigh litter" in piece 4b, rows for past animals and a quiet link to Remembered in piece 5, and a short status such as "Weight due" in piece 6.
+- **Needs a foster:** an Administrator sees these animals first. See [Assigning a Foster](#assigning-a-foster).
+
+Later pieces add to this page: "Weigh litter" in piece 4b, rows for past animals and a quiet link to Remembered in piece 5, and a short status such as "Weight due" in piece 6.
 
 **Which photo is shown.** The first that applies:
 
@@ -805,7 +807,7 @@ A decoder could be added later. See [Reading HEIC](#reading-heic).
 
 # Intake
 
-**Status:** Approved on 2027-01-01 as piece 4d, to be built after the redesign. The decisions behind it are in [ADR-012](../adr/012-intake-in-the-platform.md).
+**Status:** Approved on 2027-01-01 as piece 4d. It is built but not released. The decisions behind it are in [ADR-012](../adr/012-intake-in-the-platform.md).
 
 An intake records where and when animals were found and what each one was like. Saving it creates the animals.
 
@@ -912,7 +914,7 @@ sequenceDiagram
 - **If either is missing, the description panel is hidden** and the form takes its place. A missing value never stops the application from starting.
 - The workflow returns a draft. It saves nothing, calls no other workflow, and is set not to keep execution data for successful or failed runs.
 
-**What is sent.** Everything the person has written for this report, and the numbered animals already on the form with their current values. It doesn't include the person's name or any other record.
+**What is sent.** Everything the person has written for this report, and the numbered animals already on the form with their current values. Animals that the person removed are included and marked as removed, so the draft doesn't add them again. It doesn't include the person's name or any other record.
 
 **What comes back.** Only this structure:
 
@@ -1196,7 +1198,7 @@ The server builds the image from a commit, through its deployment tool, Komodo. 
 
 - The start needs no administrator password. It creates no accounts, databases, passwords, or folders, because they already exist. Setting up a new server is a [later backlog item](../../backlog/003-foster-care-first-install.md).
 - Piece 4d adds the intake assistant's address and secret to the stack's environment, and lets the application reach the workflow over a private network. This is a separate, approved change in the Docker Compose repository.
-- Until then, only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik, are entered in the Komodo stack, and reach the application through its environment. Neither value is in this repository or the Docker Compose repository.
+- Until 4d is released, only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik, are entered in the Komodo stack, and reach the application through its environment. Neither value is in this repository or the Docker Compose repository.
 - All data and database passwords are in the stack's private folder. The application's container can read only its own password and the migration password. Having the migration password there is the cost of using one container instead of two. The migration account can change tables but can't manage accounts or other databases.
 - The application's file system is read-only, except for photos and temporary files.
 
@@ -1237,7 +1239,7 @@ The local database and photos are kept in the operator's private folder, outside
 
 # Build Order
 
-Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Pieces 3 and 4a followed, and all five are released and running on the server as of 2027-01-01. The redesign, 4c, is built but not released. Intake, 4d, comes next. The letters are only names, so 4b comes after them. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
+Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Pieces 3 and 4a followed, and all five are released and running on the server as of 2027-01-01. So is the redesign, 4c. Intake, 4d, is built but not released. The letters are only names, so 4b comes after them. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
 
 | Piece | Result |
 | --- | --- |

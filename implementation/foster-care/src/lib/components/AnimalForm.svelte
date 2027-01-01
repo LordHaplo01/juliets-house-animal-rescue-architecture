@@ -116,11 +116,11 @@
 		{#if photo}<p class="hint">A temporary label is fine. You can change it, and everything below is optional.</p>{/if}
 	</div>
 
-	{#if start.fosters.length}
+	{#if start.fosters}
 		<div class="field">
 			<label for="foster">Foster</label>
 			<select id="foster" name="foster" value={fields.foster ?? ''} {...describe('foster')}>
-				<option value="">Choose a foster</option>
+				<option value="none">No one yet</option>
 				{#each start.fosters as foster (foster.id)}<option value={foster.id}>{foster.name}</option>{/each}
 			</select>
 			{@render problem('foster')}

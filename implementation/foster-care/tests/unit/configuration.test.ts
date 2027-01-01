@@ -52,6 +52,14 @@ test('accepts the client secret directly, and the file is then not needed', () =
 	expect(problems(() => readConfiguration(others))).toBe('OIDC_CLIENT_SECRET or OIDC_CLIENT_SECRET_FILE is blank.');
 });
 
+test('the intake assistant is optional, and a missing or mistyped value only turns it off', () => {
+	const read = (INTAKE_ASSISTANT_URL?: string, INTAKE_ASSISTANT_SECRET?: string) => readConfiguration({ ...valid, INTAKE_ASSISTANT_URL, INTAKE_ASSISTANT_SECRET }).intakeAssistant;
+	expect(read(' http://assistant:5678/draft ', ' secret ')).toEqual({ address: new URL('http://assistant:5678/draft'), secret: 'secret' });
+	for (const [address, secret] of [[], ['', ''], ['http://assistant/'], ['http://assistant/', ' '], [undefined, 'secret'], ['assistant', 'secret'], ['file:///draft', 'secret']]) {
+		expect(read(address, secret), address).toBeNull();
+	}
+});
+
 test('lists every missing value together', () => {
 	const message = problems(() => readConfiguration({}));
 	for (const name of Object.keys(valid)) expect(message).toContain(`${name} is blank.`);

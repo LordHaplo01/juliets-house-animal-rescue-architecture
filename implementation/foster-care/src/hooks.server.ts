@@ -72,7 +72,7 @@ export const handleError: HandleServerError = ({ kind, error: problem, event }) 
 	if (problem instanceof NotFoundError) return { status: 404, message: 'Not found' };
 	if (problem instanceof NotAllowedError) {
 		log('warn', 'not_allowed', { reference, route: event.route.id ?? undefined, personId: event.locals.person?.id });
-		return { status: 403, message: 'Only their foster, the Health Director, or an Administrator can change this.', reference };
+		return { status: 403, message: problem.explanation, reference };
 	}
 	if (problem instanceof Error && 'status' in problem && problem.status === 413) {
 		return { status: 413, message: "That photo is too large, so nothing was saved. Go back and choose a smaller one.", reference };

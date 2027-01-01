@@ -164,8 +164,8 @@ async function resolveLitter(tx: Transaction, person: Person, chosen: { litterId
 // Adding and editing
 
 export interface AnimalForm {
-	/** An Administrator can add an animal for any foster. Nobody else sees this list. */
-	fosters: { id: string; name: string }[];
+	/** An Administrator can add an animal for any foster, or for no one yet. Nobody else has this choice. */
+	fosters: { id: string; name: string }[] | null;
 	litters: { id: string; name: string; animals: string }[];
 	fields: AnimalFields;
 }
@@ -181,24 +181,66 @@ async function listLitters(database: Pool) {
 	return rows as AnimalForm['litters'];
 }
 
-async function listFosters(database: Pool) {
+/** Active people with the foster role */
+export async function listFosters(database: Pool | Transaction): Promise<{ id: string; name: string }[]> {
 	const { rows } = await database.query(
 		`SELECT p.id, p.name FROM platform.person p JOIN platform.person_role r ON r.person_id = p.id AND r.role = 'foster'
 		 WHERE p.active ORDER BY lower(p.name), p.id`
 	);
-	return rows as AnimalForm['fosters'];
+	return rows;
+}
+
+/** What a form sends for "No one yet" */
+export const noFoster = 'none';
+
+/** Who will foster a new animal. Only an Administrator has a choice, so anything that someone else sends is ignored. */
+export async function chooseFoster(database: Pool, person: Person, wanted: string | undefined, problem: string): Promise<string | null> {
+	const chooses: boolean = can(person, 'choose foster');
+	if (!chooses) return person.id;
+	if (wanted === noFoster) return null;
+	const chosen = (await listFosters(database)).find((foster) => foster.id === wanted);
+	if (!chosen) throw new InputError({ foster: problem });
+	return chosen.id;
+}
+
+export interface NewAnimal {
+	identity: AnimalIdentity;
+	litterId: string | null;
+	personalLine: string | null;
+	requestKey: string;
+	/** Null for no one yet */
+	fosterId: string | null;
+	/** The intake report it came from */
+	intakeId?: string;
+}
+
+/** Adds an animal with its profile, its foster if there is one, and its history. */
+export async function createAnimal(tx: Transaction, person: Person, animal: NewAnimal): Promise<string> {
+	const { identity, litterId, personalLine, requestKey, fosterId, intakeId } = animal;
+	const actor = { kind: 'person', personId: person.id } as const;
+	const id = await insertAnimal(tx, identity);
+	await tx.query(
+		`INSERT INTO foster_care.foster_profile (animal_id, litter_id, personal_line, request_key) VALUES ($1, $2, $3, $4)`,
+		[id, litterId, personalLine, requestKey]
+	);
+	await recordChange(tx, { actor, entity: 'animal', entityId: id, action: 'added', after: { ...identity, litterId, personalLine, intakeId } });
+	if (fosterId) {
+		await tx.query(`INSERT INTO foster_care.foster_assignment (animal_id, person_id) VALUES ($1, $2)`, [id, fosterId]);
+		await recordChange(tx, { actor, entity: 'animal', entityId: id, action: 'foster assigned', after: { personId: fosterId } });
+	}
+	return id;
 }
 
 export async function getNewAnimalForm({ database }: Resources, person: Person | null): Promise<AnimalForm> {
 	requirePermission(person, 'add animal');
 	return {
-		fosters: can(person, 'choose foster') ? await listFosters(database) : [],
+		fosters: can(person, 'choose foster') ? await listFosters(database) : null,
 		litters: await listLitters(database),
-		fields: { birth: 'unknown', ageUnit: 'weeks', foster: person.roles.includes('foster') ? person.id : '' }
+		fields: { birth: 'unknown', ageUnit: 'weeks', foster: person.roles.includes('foster') ? person.id : noFoster }
 	};
 }
 
-/** Adds an animal and assigns its foster. The same form saved twice adds one animal. */
+/** Adds an animal and assigns its foster, if it has one. The same form saved twice adds one animal. */
 export async function addAnimal(
 	{ database, settings }: Pick<Resources, 'database' | 'settings'>,
 	person: Person | null,
@@ -208,12 +250,7 @@ export async function addAnimal(
 	const requestKey = requireId(fields.requestKey ?? '');
 	const { identity, personalLine, ...litter } = readFields(fields, dateIn(settings.organization.timeZone));
 
-	let fosterId = person.id;
-	if (can(person, 'choose foster')) {
-		const chosen = (await listFosters(database)).find((foster) => foster.id === fields.foster);
-		if (!chosen) throw new InputError({ foster: 'Choose who is fostering this animal.' });
-		fosterId = chosen.id;
-	}
+	const fosterId = await chooseFoster(database, person, fields.foster, 'Choose who is fostering this animal, or “No one yet”.');
 
 	return transaction(database, async (tx) => {
 		// The same form sent twice at once waits here, then finds the first one.
@@ -228,17 +265,7 @@ export async function addAnimal(
 			return earlier.rows[0].animal_id as string;
 		}
 
-		const actor = { kind: 'person', personId: person.id } as const;
-		const litterId = await resolveLitter(tx, person, litter);
-		const id = await insertAnimal(tx, identity);
-		await tx.query(
-			`INSERT INTO foster_care.foster_profile (animal_id, litter_id, personal_line, request_key) VALUES ($1, $2, $3, $4)`,
-			[id, litterId, personalLine, requestKey]
-		);
-		await tx.query(`INSERT INTO foster_care.foster_assignment (animal_id, person_id) VALUES ($1, $2)`, [id, fosterId]);
-		await recordChange(tx, { actor, entity: 'animal', entityId: id, action: 'added', after: { ...identity, litterId, personalLine } });
-		await recordChange(tx, { actor, entity: 'animal', entityId: id, action: 'foster assigned', after: { personId: fosterId } });
-		return id;
+		return createAnimal(tx, person, { identity, personalLine, requestKey, fosterId, litterId: await resolveLitter(tx, person, litter) });
 	});
 }
 
@@ -261,7 +288,7 @@ export async function getEditForm(
 		: { amount: NaN, unit: 'weeks' satisfies AgeUnit };
 	return {
 		name: row.name,
-		fosters: [],
+		fosters: null,
 		litters: await listLitters(database),
 		fields: {
 			name: row.name,
@@ -344,6 +371,10 @@ export interface AnimalPage {
 	/** A photo is still being prepared, so the page should look again soon. */
 	preparing: boolean;
 	canChange: boolean;
+	/** The report it came from, if it came from an intake */
+	intake: { id: string; when: string } | null;
+	/** What an Administrator can do about its foster. Null for everyone else. */
+	fosterChange: 'Assign a foster' | 'Change foster' | null;
 }
 
 export async function getAnimalPage(
@@ -358,7 +389,9 @@ export async function getAnimalPage(
 		`SELECT a.id, a.name, a.species, a.sex, a.markings, a.birth_date::text AS "birthDate",
 			a.birth_date_estimated AS estimated, p.personal_line AS "personalLine", p.litter_id AS "litterId",
 			l.name AS "litterName", ${latestFoster} AS "fosterId",
-			(SELECT name FROM platform.person WHERE id = ${latestFoster}) AS "fosterName"
+			(SELECT name FROM platform.person WHERE id = ${latestFoster}) AS "fosterName",
+			(SELECT json_build_object('id', r.id, 'recordedAt', r.recorded_at) FROM foster_care.intake_animal i
+			 JOIN foster_care.intake_report r ON r.id = i.intake_id WHERE i.animal_id = a.id) AS intake
 		 FROM platform.animal a JOIN foster_care.foster_profile p ON p.animal_id = a.id
 		 LEFT JOIN foster_care.litter l ON l.id = p.litter_id
 		 WHERE a.id = $1`,
@@ -389,7 +422,7 @@ export async function getAnimalPage(
 		// An estimate is a rough age, so an exact-looking date would mislead.
 		{ label: 'Birthday', value: row.birthDate && !row.estimated && describeDate(row.birthDate) },
 		{ label: 'Litter', value: row.litterName },
-		{ label: 'Foster', value: row.fosterId === person.id ? null : row.fosterName }
+		{ label: 'Foster', value: row.fosterId === person.id ? null : (row.fosterName ?? 'No foster yet') }
 	].filter((detail) => detail.value);
 
 	return {
@@ -405,7 +438,9 @@ export async function getAnimalPage(
 		ageKnown: row.birthDate !== null,
 		removed: canChange ? removed : 0,
 		preparing,
-		canChange
+		canChange,
+		intake: row.intake && { id: row.intake.id, when: describeDate(dateIn(timeZone, new Date(row.intake.recordedAt))) },
+		fosterChange: !can(person, 'choose foster') ? null : row.fosterId ? 'Change foster' : 'Assign a foster'
 	};
 }
 

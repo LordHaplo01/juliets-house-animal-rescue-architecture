@@ -113,7 +113,7 @@ test('nothing private is reachable without signing in, and identity headers are 
 		'remote-user': 'administrator',
 		'x-forwarded-user': 'administrator'
 	};
-	for (const path of ['/', '/__data.json', '/animals', '/%61nimals', '/sign-in/other', '/not-a-page']) {
+	for (const path of ['/', '/__data.json', '/animals', '/%61nimals', '/intake', '/intake/past', '/sign-in/other', '/not-a-page']) {
 		const response = await request.get(path, { headers, maxRedirects: 0 });
 		const text = await response.text();
 		expect(text, path).not.toContain('No animals yet');
@@ -322,9 +322,9 @@ test('the account menu closes with Escape and a click outside, and returns to it
 	await signIn(page);
 	const menu = page.locator('.account-menu');
 	const main = page.getByRole('navigation', { name: 'Main' });
-	// Intake belongs to a later piece.
-	await expect(main.getByRole('link')).toHaveText(['Animals']);
-	await expect(main.getByRole('link')).toHaveAttribute('aria-current', 'page');
+	await expect(main.getByRole('link')).toHaveText(['Animals', 'Intake']);
+	await expect(main.locator('[aria-current]')).toHaveText(['Animals']);
+	await expect(main.locator('[aria-current]')).toHaveAttribute('aria-current', 'page');
 	await expect(page.locator('footer')).toHaveCount(0);
 	await expect(menu).toBeHidden();
 	await accountButton(page).click();
@@ -343,7 +343,8 @@ test('the account menu closes with Escape and a click outside, and returns to it
 	await page.getByRole('link', { name: 'Add animal' }).click();
 	await expect(page.getByRole('heading', { name: "Who's joining you?" })).toBeVisible();
 	await expect(menu).toBeHidden();
-	await expect(main.getByRole('link')).toHaveAttribute('aria-current', 'true');
+	await expect(main.locator('[aria-current]')).toHaveText(['Animals']);
+	await expect(main.locator('[aria-current]')).toHaveAttribute('aria-current', 'true');
 });
 
 test('the fonts come from the application', async ({ app, page }) => {

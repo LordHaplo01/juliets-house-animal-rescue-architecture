@@ -25,6 +25,12 @@ export interface SignInConfiguration {
 	clientSecret: string;
 }
 
+/** An optional service that drafts the intake form. */
+export interface AssistantConfiguration {
+	address: URL;
+	secret: string;
+}
+
 export interface Configuration {
 	origin: string;
 	database: DatabaseConfiguration;
@@ -32,6 +38,8 @@ export interface Configuration {
 	settingsFile: string;
 	/** Where photos are kept. */
 	photoDirectory: string;
+	/** Null if it is not set up. Everything else works without it. */
+	intakeAssistant: AssistantConfiguration | null;
 }
 
 export type Environment = Record<string, string | undefined>;
@@ -57,10 +65,23 @@ export function readConfiguration(environment: Environment): Configuration {
 				clientSecret: read.secretOrFile('OIDC_CLIENT_SECRET')
 			},
 			settingsFile: read.text('SETTINGS_FILE'),
-			photoDirectory: read.text('PHOTO_DIRECTORY')
+			photoDirectory: read.text('PHOTO_DIRECTORY'),
+			intakeAssistant: readIntakeAssistant(environment)
 		}),
 		environment
 	);
+}
+
+/**
+ * The assistant is optional, so a missing or mistyped value turns it off and never stops
+ * the application from starting. It is on a private network, so plain http is accepted.
+ */
+function readIntakeAssistant(environment: Environment): AssistantConfiguration | null {
+	const text = environment.INTAKE_ASSISTANT_URL?.trim() ?? '';
+	const secret = environment.INTAKE_ASSISTANT_SECRET?.trim() ?? '';
+	if (!secret || !URL.canParse(text)) return null;
+	const address = new URL(text);
+	return /^https?:$/.test(address.protocol) && !address.username && !address.password ? { address, secret } : null;
 }
 
 /**

@@ -69,7 +69,7 @@
 
 	/** The update is already safe. If the message to call is still open, the next page shows it again. */
 	async function finish() {
-		if (await photos.send(savedAt.split('?')[0] ?? '')) await goto(savedAt);
+		if (await photos.send(`${savedAt.split('?')[0]}?/photo`)) await goto(savedAt);
 	}
 
 	function urgentContacts(sent: FormData): Contact[] {

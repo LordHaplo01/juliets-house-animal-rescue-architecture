@@ -13,6 +13,8 @@ export interface AnimalCard {
 	name: string;
 	status: string;
 	photo: ShownPhoto | null;
+	/** Nobody fosters it yet. */
+	needsFoster: boolean;
 	canAddPhoto: boolean;
 	canAddUpdate: boolean;
 	weight: { text: string; when: string; change: string | null } | null;
@@ -30,6 +32,8 @@ export interface Activity {
 }
 
 export interface Home {
+	/** Animals without a foster, for Administrators, who can assign one. Everyone else sees them with the others. */
+	needsFoster: AnimalCard[];
 	/** The person's own animals. The first has the newest photo. */
 	animals: AnimalCard[];
 	/** Everyone who is signed in can view every animal, so these are listed separately. */
@@ -88,6 +92,7 @@ export async function getHome(
 			name: row.name,
 			status: shortStatus({ photo: row.photo, update: row.update, weighed: row.weighed }, row.addedAt, timeZone, now),
 			photo: photos.get(row.id) ?? null,
+			needsFoster: row.fosterId === null,
 			canAddPhoto: can(person, 'change photos', row),
 			canAddUpdate: can(person, 'change updates', row),
 			weight: lastWeight(row.id),
@@ -111,9 +116,11 @@ export async function getHome(
 		const text = summarize(row.entries, settings) || photos || 'was updated';
 		return { id: row.id, name: row.name, text, when: describeWhen(row.occurredAt, timeZone, now) };
 	});
+	const assigns = can(person, 'choose foster');
 	return {
+		needsFoster: cards(rows.filter((row) => assigns && row.fosterId === null)),
 		animals: cards(own),
-		others: cards(rows.filter((row) => row.fosterId !== person.id)),
+		others: cards(rows.filter((row) => row.fosterId !== person.id && !(assigns && row.fosterId === null))),
 		recent,
 		canAddAnimal: can(person, 'add animal')
 	};

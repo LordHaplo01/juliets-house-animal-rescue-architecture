@@ -62,14 +62,14 @@ Expand support for day-to-day rescue operations beyond field observations.
 
 Within Volunteer Coordination, the reusable Volunteer Task Coordination capability is architecturally accepted but not complete. A Laundry-specific proof of concept has implementation source and local tests in the canonical repository; it does not implement the broader capability. Its architecture reconciliation is recorded in [ADR-004](adr/004-observation-first-business-model.md) and [ADR-006](adr/006-platform-owned-business-information.md). The [capability specification](capabilities/volunteer-task-coordination.md) includes approved closure and cancellation rules and references supporting draft diagrams for review. Full solution design remains incomplete. This status does not change delivery priority.
 
-[Foster Care](capabilities/foster-care.md) is the first slice of Foster Management. It is architecturally accepted, and the [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, and health issues. Version 1 is built for one foster's own use, in this order:
+[Foster Care](capabilities/foster-care.md) is the first slice of Foster Management. It is architecturally accepted, and the [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, health issues, and a redesign. Version 1 is built for one foster's own use, in this order:
 
 1. Web experience and animal record, including a redesign, intake, care schedules, and whole-litter weighing
 2. Health and Adoption Requests by email to default recipients, with the ability to add a person or a role to a Request
 3. Email replies saved to the Request
 4. Messaging bot for the foster
 
-Intake in Foster Care is accepted in [ADR-012](adr/012-intake-in-the-platform.md) but not built. It records found animals and creates platform animal records. It replaces the earlier spreadsheet, chat page, and form once it works. It is separate from Official Animal Intake above, which still needs its own human process.
+Intake in Foster Care is accepted in [ADR-012](adr/012-intake-in-the-platform.md). It is built but not released. It records found animals and creates platform animal records. It replaces the earlier spreadsheet, chat page, and form once it works. It is separate from Official Animal Intake above, which still needs its own human process.
 
 Version 1 introduces the shared animal identity, people and roles, and Channels and Requests that later capabilities can use. Its web experience and messaging bot are limited to Foster Care; the broader portal and messaging integrations remain in Phase 4. The web experience can be installed on a phone's home screen, but it is not one of the Phase 4 Mobile Applications.
 

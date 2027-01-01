@@ -34,7 +34,7 @@
 	async function finish() {
 		const [issue = '', query] = savedAt.split('?');
 		const update = new URLSearchParams(query).get('first');
-		if (!update || (await photos.send(`${animal}/updates/${update}`))) await goto(issue);
+		if (!update || (await photos.send(`${animal}/updates/${update}?/photo`))) await goto(issue);
 	}
 
 	const describe = (name: string) => (problems[name] ? { 'aria-invalid': true, 'aria-describedby': `${name}-problem` } : {});

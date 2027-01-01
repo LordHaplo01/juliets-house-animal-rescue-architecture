@@ -8,7 +8,7 @@ This specification is limited to Version 1. Later ideas are kept in the [Foster 
 
 ## Status
 
-Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, health issues, the desktop layout, and the weight chart. A redesign and intake are accepted but not built. Care status and care schedules are not built yet.
+Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, health issues, the desktop layout, the weight chart, and a redesign. Intake is built but not released. Care status and care schedules are not built yet.
 
 Foster Care is the first slice of Foster Management. The rest of Foster Management is not defined here.
 

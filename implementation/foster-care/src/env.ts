@@ -17,5 +17,7 @@ export const variables = defineEnvVars({
 	OIDC_CLIENT_SECRET_FILE: { schema: checkedAtStart, description: 'A file that holds the client secret' },
 	SETTINGS_FILE: { schema: checkedAtStart, description: 'The private settings file' },
 	PHOTO_DIRECTORY: { schema: checkedAtStart, description: 'The folder that holds photos' },
+	INTAKE_ASSISTANT_URL: { schema: checkedAtStart, description: 'Optional. The intake assistant workflow, on the private network' },
+	INTAKE_ASSISTANT_SECRET: { schema: checkedAtStart, description: 'Optional. Without it, the assistant is hidden' },
 	BODY_SIZE_LIMIT: { schema: checkedAtStart, description: 'The largest request, such as 26M. Read by the production server' }
 });

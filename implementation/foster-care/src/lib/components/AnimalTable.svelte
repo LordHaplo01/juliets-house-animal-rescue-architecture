@@ -4,8 +4,9 @@
 	import IssueMark from './IssueMark.svelte';
 	import Photo from './Photo.svelte';
 
-	let { animals, name }: { animals: AnimalCard[]; name: string } = $props();
-	const canAdd = $derived(animals.some((animal) => animal.canAddPhoto || animal.canAddUpdate));
+	/** `assign` offers only to assign a foster. */
+	let { animals, name, assign = false }: { animals: AnimalCard[]; name: string; assign?: boolean } = $props();
+	const canAdd = $derived(!assign && animals.some((animal) => animal.canAddPhoto || animal.canAddUpdate));
 </script>
 
 <!-- A phone has room for the name, the latest update, and how many issues are open. -->
@@ -19,6 +20,7 @@
 			<th scope="col">Latest update</th>
 			<th scope="col" class="not-on-phone">Open issues</th>
 			{#if canAdd}<th scope="col"><span class="hidden">Add</span></th>{/if}
+			{#if assign}<th scope="col"><span class="hidden">Assign</span></th>{/if}
 		</tr>
 	</thead>
 	<tbody>
@@ -29,11 +31,14 @@
 				</th>
 				<td class="not-on-phone">{#if animal.weight}<strong>{animal.weight.text}</strong> <span class="soft">{animal.weight.when}</span>{:else}<span class="soft">None yet</span>{/if}</td>
 				<td class="not-on-phone">{animal.weight?.change ?? ''}</td>
-				<td>{animal.status}<span class="phone-only"><IssueMark count={animal.issues.length} /></span></td>
+				<td>{animal.status}{#if animal.needsFoster && !assign}<span class="line soft">No foster yet</span>{/if}<span class="phone-only"><IssueMark count={animal.issues.length} /></span></td>
 				<td class="not-on-phone">
 					{#each animal.issues.slice(0, 2) as issue (issue.id)}<a class="issue-link" href="/animals/{animal.id}/issues/{issue.id}">{issue.title}</a>{/each}
 					{#if animal.issues.length > 2}<span class="soft">and {animal.issues.length - 2} more</span>{/if}
 				</td>
+				{#if assign}
+					<td class="assign"><a class="button quiet" href="/animals/{animal.id}/foster">Assign<span class="hidden"> a foster to {animal.name}</span></a></td>
+				{/if}
 				{#if canAdd}
 					<td class="row-actions">
 						{#if animal.canAddUpdate}<a href="/animals/{animal.id}/updates/add" aria-label="Add an update for {animal.name}"><Icon name="plus" /></a>{/if}

@@ -33,6 +33,8 @@
 	/* Only for a recorded choice that is clearly ordinary */
 	--ordinary: light-dark(#1f6b4d, #8fd6b4);
 	--ordinary-background: light-dark(#e2f3ea, #1c3d37);
+	/* Only for what the intake assistant filled in */
+	--filled: light-dark(#e3ebfb, #2b3b64);
 	--bar: light-dark(#22386b, #0d1424);
 	--bar-soft: #c5d0ea;
 
@@ -1925,6 +1927,156 @@ a.entry:hover {
 	border-radius: var(--control);
 }
 
+/* Intake */
+
+.needs-foster {
+	margin-bottom: 2.5rem;
+}
+
+.needs-foster h2 {
+	margin-bottom: 0.75rem;
+}
+
+.animal-table .assign {
+	width: 7rem;
+	overflow-wrap: normal;
+}
+
+.foster-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	font-weight: 650;
+}
+
+.from-intake a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+}
+
+.intake {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--gap);
+	align-items: start;
+	max-width: 60rem;
+	margin: 0 auto;
+}
+
+.two {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+	gap: 0 1.1rem;
+	margin-top: 1rem;
+}
+
+.two > .full {
+	grid-column: 1 / -1;
+}
+
+/* A long form, so it keeps its room on every screen. */
+.intake .panel {
+	padding: 1.25rem;
+}
+
+.found {
+	min-width: 0;
+	margin: 0.75rem 0 1.5rem;
+	padding: 1.25rem 0 0;
+	border: 0;
+	border-top: 1px solid var(--border);
+}
+
+.found legend {
+	float: left;
+	width: 100%;
+	padding: 0;
+	font-family: var(--heading);
+	font-size: 1.15rem;
+	font-weight: 650;
+	margin-bottom: 0.75rem;
+}
+
+.found > .two {
+	clear: both;
+}
+
+.found .sources {
+	margin-top: 0;
+}
+
+.found .sources .source {
+	max-width: 20rem;
+}
+
+.field.foster {
+	max-width: 26rem;
+	margin-top: 1.75rem;
+}
+
+.field :is(input, select, textarea).filled:not([type='file']) {
+	background: var(--filled);
+}
+
+.shaded-note {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: 0.5rem;
+	font-weight: 600;
+}
+
+.swatch {
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	background: var(--filled);
+	border: 1px solid var(--control-border);
+	border-radius: 4px;
+}
+
+.messages {
+	margin: 1rem 0 0.25rem;
+}
+
+.message {
+	max-width: 88%;
+	width: fit-content;
+	margin-bottom: 0.75rem;
+	padding: 0.7rem 1rem;
+	border-radius: 12px;
+	white-space: pre-line;
+}
+
+.message.person {
+	margin-left: auto;
+	background: var(--accent);
+	color: var(--accent-text);
+}
+
+.message.assistant {
+	background: var(--background);
+}
+
+.report-page {
+	max-width: 66rem;
+	margin: 0 auto;
+}
+
+.from-report {
+	margin-top: 2rem;
+}
+
+.report-page .saved-note {
+	margin-top: 1rem;
+}
+
+.problem ul {
+	margin: 0.25rem 0 0;
+	padding-left: 1.25rem;
+}
+
 /* Weight chart */
 
 .chart {
@@ -2143,6 +2295,15 @@ button.tool {
 	}
 }
 
+/* Two links leave less room for the name on a narrow phone. */
+@media (max-width: 24rem) {
+	header.site:has(.main-links a + a) .site-name {
+		font-size: 1.15rem;
+		line-height: 1.1;
+		white-space: normal;
+	}
+}
+
 /* Phones */
 @media (max-width: 699.98px) {
 	:root {
@@ -2239,6 +2400,12 @@ button.tool {
 
 /* Wide screens: who the animal is, measurements with photos, and then history */
 @media (min-width: 1181px) {
+	.intake.with-description {
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: 2rem;
+		max-width: none;
+	}
+
 	.home.with-recent {
 		grid-template-columns: minmax(0, 1fr) clamp(18rem, 24vw, 400px);
 	}

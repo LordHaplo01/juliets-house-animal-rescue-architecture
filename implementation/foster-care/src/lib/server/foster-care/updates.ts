@@ -293,6 +293,22 @@ async function insertEntries(tx: Transaction, updateId: string, animalId: string
 	}
 }
 
+/** Adds the note that an intake starts an animal's history with, in the intake's own transaction. */
+export async function addFirstNote(tx: Transaction, person: Person, animalId: string, note: string): Promise<void> {
+	const { rows } = await tx.query(
+		`INSERT INTO foster_care.care_update (animal_id, recorded_by, request_key, occurred_at, note)
+		 VALUES ($1, $2, gen_random_uuid(), now(), $3) RETURNING id, occurred_at AS "occurredAt"`,
+		[animalId, person.id, note]
+	);
+	await recordChange(tx, {
+		actor: { kind: 'person', personId: person.id },
+		entity: 'update',
+		entityId: rows[0].id,
+		action: 'added',
+		after: snapshot(animalId, { entries: [], note, occurredAt: rows[0].occurredAt })
+	});
+}
+
 export async function requireCanChangeUpdates({ database }: Pick<Resources, 'database'>, person: Person | null, animalId: string) {
 	requirePermission(person, 'change updates', await findFostered(database, animalId));
 }

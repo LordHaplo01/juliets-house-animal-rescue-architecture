@@ -32,11 +32,13 @@ test('needs only a name, and shows nothing about what is blank', async () => {
 		ageKnown: false,
 		removed: 0,
 		preparing: false,
-		canChange: true
+		canChange: true,
+		intake: null,
+		fosterChange: null
 	});
 	const home = await getHome(resources, foster);
 	expect(home.animals).toEqual([
-		{ id, name: 'Gray kitten', status: 'Added today', photo: null, canAddPhoto: true, canAddUpdate: true, weight: null, issues: [] }
+		{ id, name: 'Gray kitten', status: 'Added today', photo: null, canAddPhoto: true, canAddUpdate: true, weight: null, issues: [], needsFoster: false }
 	]);
 	expect(await history(resources.database, id)).toMatchObject([
 		{ actor_kind: 'person', actor_person_id: foster.id, entity: 'animal', action: 'added', after: { name: 'Gray kitten', species: null } },
@@ -188,13 +190,17 @@ test('an Administrator chooses the foster, and nobody else can', async () => {
 	const administrator = await care.person('administrator');
 	const foster = await care.person('foster');
 	const other = await care.person('foster');
-	expect((await getNewAnimalForm(resources, administrator)).fosters.map((item) => item.id)).toContain(foster.id);
-	expect((await getNewAnimalForm(resources, foster)).fosters).toEqual([]);
+	expect((await getNewAnimalForm(resources, administrator)).fosters?.map((item) => item.id)).toContain(foster.id);
+	expect((await getNewAnimalForm(resources, administrator)).fields.foster).toBe('none');
+	expect((await getNewAnimalForm(resources, foster)).fosters).toBeNull();
 	expect(await refused(care.animal(administrator, { foster: '' }))).toHaveProperty('foster');
 	expect(await refused(care.animal(administrator, { foster: administrator.id }))).toHaveProperty('foster');
 	const given = await care.animal(administrator, { foster: foster.id });
 	expect((await getHome(resources, foster)).animals.map((card) => card.id)).toEqual([given]);
 	const own = await care.animal(foster, { foster: other.id });
+	const waiting = await care.animal(administrator, { foster: 'none' });
+	expect((await getHome(resources, administrator)).needsFoster.map((card) => card.id)).toEqual([waiting]);
+	expect((await getHome(resources, other)).others.find((card) => card.id === waiting)?.needsFoster).toBe(true);
 	expect((await getHome(resources, foster)).animals.map((card) => card.id)).toContain(own);
 	expect((await getHome(resources, other)).animals).toEqual([]);
 });
@@ -203,7 +209,7 @@ test('the last foster can still edit after an assignment ends, until there is a 
 	const first = await care.person('foster');
 	const second = await care.person('foster');
 	const id = await care.animal(first);
-	// Assignments change in a later piece, so the database is prepared directly.
+	// The application never leaves an animal like this, so the database is prepared directly.
 	await care.asOwner(`UPDATE foster_care.foster_assignment SET ended_at = now() WHERE animal_id = $1`, [id]);
 	expect((await getAnimalPage(resources, first, id)).canChange).toBe(true);
 	await resources.database.query(`INSERT INTO foster_care.foster_assignment (animal_id, person_id) VALUES ($1, $2)`, [id, second.id]);

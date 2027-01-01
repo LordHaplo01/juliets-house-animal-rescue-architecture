@@ -4,13 +4,13 @@ The Foster Care web experience described in the [Solution Design](../../docs/sol
 
 ## Status
 
-Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates record weights, health choices, and notes, with history, corrections, and moving an update to the right animal.
+Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates record weights, health choices, and notes, with history, corrections, and moving an update to the right animal.
 
 Health issues can be followed with check-ins and photos, and the Animal Page has a desktop layout and a weight chart.
 
-The redesign, piece 4c, is built but not released. It has the new look, the top bar with an account menu, and the new Home and Animal Page.
+The redesign, piece 4c, is the current look, with a top bar, an account menu, and a three-column Animal Page.
 
-[Intake](../../docs/solution-design/foster-care.md#intake), piece 4d, is designed but not built. Care status and care schedules are not built yet.
+[Intake](../../docs/solution-design/foster-care.md#intake), piece 4d, is built but not released. It records found animals and creates their records, and an Administrator can assign or change a foster. Care status and care schedules are not built yet.
 
 ## Try It
 
@@ -58,6 +58,8 @@ The image is built on the server from a commit, by the [Dockerfile](Dockerfile).
 
 The accounts, database, passwords, and folders must already exist. The client secret can be given in `OIDC_CLIENT_SECRET`, or in a file named by `OIDC_CLIENT_SECRET_FILE`. The migration password is in the file named by `DATABASE_MIGRATION_PASSWORD_FILE`.
 
+The [intake assistant](../workflows/intake-assist/README.md) is optional. It needs both `INTAKE_ASSISTANT_URL` and `INTAKE_ASSISTANT_SECRET`. If either is missing, its panel is hidden and everything else works.
+
 | File in `server` | Purpose |
 | --- | --- |
 | `start.ts` | Waits up to 60 seconds for the database, applies new migrations, then starts the application. If a migration fails, the application does not start. |
@@ -104,7 +106,7 @@ npm run advisories
 
 | Command | Checks |
 | --- | --- |
-| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, photos, updates, health issues, and the weight chart |
+| `npm test` | Sign-in, sessions, permissions, settings, migrations, change history, animals, photos, updates, health issues, the weight chart, intake, and assigning fosters |
 | `npm run check` | Types and common accessibility mistakes |
 | `npm run build` | The production build |
 | `npm run test:browser` | The production build in Edge, at phone and desktop sizes, and the server's start command. Run the build first. |

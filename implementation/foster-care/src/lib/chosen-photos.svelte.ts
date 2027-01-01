@@ -33,15 +33,15 @@ export class ChosenPhotos {
 		this.list = this.list.filter((other) => other !== photo);
 	}
 
-	/** Sends every photo that is not saved yet to a saved update. True if all of them are saved. */
-	async send(update: string): Promise<boolean> {
+	/** Sends every photo that is not saved yet to a page's action. True if all of them are saved. */
+	async send(action: string): Promise<boolean> {
 		this.saving = true;
-		for (const photo of this.list.filter((item) => item.state !== 'saved')) await this.#sendOne(photo, update);
+		for (const photo of this.list.filter((item) => item.state !== 'saved')) await this.#sendOne(photo, action);
 		this.saving = false;
 		return this.list.every((photo) => photo.state === 'saved');
 	}
 
-	async #sendOne(photo: ChosenPhoto, update: string): Promise<void> {
+	async #sendOne(photo: ChosenPhoto, action: string): Promise<void> {
 		photo.state = 'saving';
 		photo.problem = undefined;
 		const body = new FormData();
@@ -50,7 +50,7 @@ export class ChosenPhotos {
 		body.set('photo', photo.file, 'photo');
 		let status: number | undefined;
 		try {
-			const response = await fetch(`${update}?/photo`, {
+			const response = await fetch(action, {
 				method: 'POST',
 				headers: { accept: 'application/json', 'x-sveltekit-action': 'true' },
 				body

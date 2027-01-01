@@ -55,6 +55,7 @@
 					{#each animal.details as detail (detail.label)}<dt>{detail.label}</dt><dd>{detail.value}</dd>{/each}
 				</dl>
 			{/if}
+			{#if animal.fosterChange}<p><a class="foster-link" href="{base}/foster">{animal.fosterChange}</a></p>{/if}
 			{#if animal.litter}
 				<section class="mates" aria-labelledby="mates">
 					<h2 id="mates">Littermates</h2>

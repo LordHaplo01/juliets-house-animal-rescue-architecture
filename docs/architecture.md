@@ -125,7 +125,7 @@ The Laundry implementation assembles a mobile-friendly page in an n8n workflow, 
 
 # Shared Concepts and Organization Boundaries
 
-The following decisions are accepted. Animal identity and the people and roles list have a first implementation, deployed with Foster Care. Intake is not built yet:
+The following decisions are accepted. Animal identity and the people and roles list have a first implementation, deployed with Foster Care. Intake is built but not released:
 
 - **Animal identity:** the platform gives each animal its own identifier. A Pawlytics identifier is optional, and Pawlytics remains authoritative for official animal records. See [ADR-007](adr/007-platform-animal-identity.md).
 - **People and roles:** there is one platform-wide list of people, who can hold several roles or none. Each capability defines what those roles may do. Authentication remains separate and replaceable. Laundry's separate list moves to the platform-wide list at a later date. See [ADR-008](adr/008-platform-people-and-roles.md).
@@ -214,7 +214,7 @@ Business Services are independent of the user interface and may be consumed by c
 ### Architecturally Accepted / Partially Implemented
 
 - Volunteer Task Coordination — a reusable Business Capability realized through Business Services. A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
-- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, and health issues. A redesign and intake are accepted but not built.
+- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, health issues, and a redesign. Intake is built but not released.
 
 ### Architecturally Accepted / Not Implemented
 

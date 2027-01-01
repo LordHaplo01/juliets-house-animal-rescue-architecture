@@ -4,7 +4,7 @@
 	import Lines from './Lines.svelte';
 
 	interface Props {
-		animal: { id: string; name: string };
+		animal: { id: string; name: string; intake: { id: string; when: string } | null };
 		care: CareRecord;
 		filters: [HistoryFilter, string][];
 	}
@@ -15,7 +15,7 @@
 	onMount(() => void (ready = true));
 </script>
 
-{#if care.any}
+{#if care.any || animal.intake}
 	<section class="history" id="history" aria-labelledby="history-title">
 		<div class="title-row">
 			<h2 id="history-title">History</h2>
@@ -55,10 +55,14 @@
 				{/each}
 			</ul>
 		{:else}
-			<p class="soft">Nothing of this kind is recorded.</p>
+			{#if care.any}<p class="soft">Nothing of this kind is recorded.</p>{/if}
 		{/each}
 		{#if care.more}
 			<p class="removed-link"><a href="{base}?show={care.filter}&whole#history" data-sveltekit-noscroll>Show the whole history</a></p>
+		{/if}
+		{#if animal.intake}
+			<!-- Where the history starts -->
+			<p class="from-intake"><a href="/intake/{animal.intake.id}">Intake report, {animal.intake.when}</a></p>
 		{/if}
 	</section>
 {/if}

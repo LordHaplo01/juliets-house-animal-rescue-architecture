@@ -5,7 +5,7 @@
 
 	let { data, children } = $props();
 	const path = $derived(page.url.pathname);
-	const current = $derived(path === '/' ? 'page' : path.startsWith('/animals') ? 'true' : undefined);
+	const current = (home: string, section: string) => (path === home ? 'page' : path.startsWith(section) ? 'true' : undefined);
 </script>
 
 <a class="skip" href="#content">Skip to content</a>
@@ -16,7 +16,10 @@
 			<p class="organization">{data.organization}</p>
 		</div>
 		{#if data.person}
-			<nav class="main-links" aria-label="Main"><a href="/" aria-current={current}>Animals</a></nav>
+			<nav class="main-links" aria-label="Main">
+				<a href="/" aria-current={current('/', '/animals')}>Animals</a>
+				{#if data.canAddIntake}<a href="/intake" aria-current={current('/intake', '/intake/')}>Intake</a>{/if}
+			</nav>
 			<AccountMenu person={data.person} />
 		{/if}
 	</div>

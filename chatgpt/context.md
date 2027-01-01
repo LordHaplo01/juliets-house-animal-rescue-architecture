@@ -28,14 +28,13 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 
 ## Architecturally Accepted / Partially Implemented
 
-- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster, from [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, photo adjustment, updates, health issues, the desktop layout, and the weight chart. A redesign (piece 4c) is built but not released. [Intake](../docs/adr/012-intake-in-the-platform.md) (piece 4d) is designed but not built. Care status and care schedules are not built yet.
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01 for one foster, from [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, photo adjustment, updates, health issues, the desktop layout, the weight chart, and a redesign (piece 4c). [Intake](../docs/adr/012-intake-in-the-platform.md) (piece 4d) is built but not released. Care status and care schedules are not built yet.
 - Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md), and [intake in the platform](../docs/adr/012-intake-in-the-platform.md).
 
 ## Not Implemented
 
 - Update Animal
 - Observation-to-Intake bridge, meaning the human process that leads to an official record
-- Intake in Foster Care
 - Pawlytics integration
 
 ## Observation Semantics

@@ -14,10 +14,17 @@
 
 <div class="title-row page-title">
 	<h1>Your fosters</h1>
-	{#if home.canAddAnimal && home.animals.length}
+	{#if home.canAddAnimal && (home.animals.length || home.needsFoster.length)}
 		<a class="button quiet" href="/animals/new">Add animal</a>
 	{/if}
 </div>
+
+{#if home.needsFoster.length}
+	<section class="needs-foster" aria-labelledby="needs-foster">
+		<h2 id="needs-foster">Needs a foster</h2>
+		<AnimalTable animals={home.needsFoster} name="Animals that need a foster" assign />
+	</section>
+{/if}
 
 {#if home.animals.length}
 	<div class={['home', home.recent.length && 'with-recent']}>
@@ -38,7 +45,7 @@
 			</section>
 		{/if}
 	</div>
-{:else if home.canAddAnimal || !home.others.length}
+{:else if !home.needsFoster.length && (home.canAddAnimal || !home.others.length)}
 	<section class="welcome" aria-labelledby="empty">
 		<HomePicture />
 		<h2 id="empty">No animals yet</h2>
@@ -53,7 +60,7 @@
 
 {#if home.others.length}
 	<section class="others" aria-labelledby="others">
-		<h2 id="others">{home.animals.length ? 'With other fosters' : 'Foster animals'}</h2>
-		<AnimalTable animals={home.others} name="Animals with other fosters" />
+		<h2 id="others">{!home.animals.length ? 'Foster animals' : home.others.some((animal) => animal.needsFoster) ? 'Other animals' : 'With other fosters'}</h2>
+		<AnimalTable animals={home.others} name="Other animals" />
 	</section>
 {/if}

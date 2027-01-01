@@ -5,12 +5,12 @@ import { type Role, roles } from '../../src/lib/server/platform/people.ts';
 const person = (held: Role[]) => ({ id: 'me', name: 'Test Person', roles: held });
 const mine = { fosterId: 'me' };
 const theirs = { fosterId: 'someone else' };
-const actions: Action[] = ['view records', 'add animal', 'choose foster', 'change animal', 'change photos', 'change updates', 'change issues'];
+const actions: Action[] = ['view records', 'add animal', 'add intake', 'choose foster', 'change animal', 'change photos', 'change updates', 'change issues'];
 
 /** The permission table in the Solution Design, for the actions that exist so far. */
 test.each([
-	['the animal’s foster', ['foster'], mine, ['view records', 'add animal', 'change animal', 'change photos', 'change updates', 'change issues']],
-	['another foster', ['foster'], theirs, ['view records', 'add animal']],
+	['the animal’s foster', ['foster'], mine, ['view records', 'add animal', 'add intake', 'change animal', 'change photos', 'change updates', 'change issues']],
+	['another foster', ['foster'], theirs, ['view records', 'add animal', 'add intake']],
 	['the Health Director', ['health_director'], theirs, ['view records', 'change animal', 'change photos', 'change updates', 'change issues']],
 	['an Administrator', ['administrator'], theirs, actions],
 	['someone without a role', [], theirs, ['view records']],

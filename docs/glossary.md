@@ -111,7 +111,7 @@ Publishing an Observation Report does not create an Intake or an official animal
 
 ## Foster Care
 
-The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, and health issues. Intake is accepted but not built.
+The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Pieces 1a, 2, 1b, 3, 4a, and 4c are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, health issues, and a redesign. Intake is built but not released.
 
 ---
 
@@ -123,7 +123,7 @@ The page in the Foster Care web experience for tracking one animal. It shows a l
 
 ## Intake Report
 
-The platform's stored form of an Observation Report. It records where and when animals were found, who recorded it, and the person's own description, and it links to the platform animal records created with it. It is working information. It is accepted but not built. See [ADR-012](adr/012-intake-in-the-platform.md).
+The platform's stored form of an Observation Report. It records where and when animals were found, who recorded it, and the person's own description, and it links to the platform animal records created with it. It is working information. It is built but not released. See [ADR-012](adr/012-intake-in-the-platform.md).
 
 **"Intake" on screen** means adding an Intake Report in Foster Care. It is not Official Animal Intake.
 

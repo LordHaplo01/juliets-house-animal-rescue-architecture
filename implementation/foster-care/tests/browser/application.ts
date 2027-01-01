@@ -5,6 +5,7 @@ import { test as base, expect } from '@playwright/test';
 import type { ClientConfig, Pool } from 'pg';
 import { connection, startCluster, stopCluster } from '../../scripts/postgres.ts';
 import { openDatabase } from '../../src/lib/server/platform/database.ts';
+import type { TestAssistant } from '../support/intake-assistant.ts';
 import { TestSignInProvider } from '../support/sign-in-provider.ts';
 import { createTestDatabase, freePort, removeTestCluster, startTestCluster } from '../support/temporary-cluster.ts';
 
@@ -104,6 +105,25 @@ export const test = base.extend<object, { app: TestApplication }>({
 });
 
 export { expect };
+
+/**
+ * A second copy of the application that has an intake assistant. It uses the same database,
+ * and a browser sends the same cookie to both, so sign in at the first one.
+ */
+export async function withAssistant(app: TestApplication, assistant: TestAssistant, work: (origin: string) => Promise<void>) {
+	await assistant.start();
+	const port = await freePort();
+	const origin = `http://localhost:${port}`;
+	const environment = { ...app.environment, PORT: String(port), ORIGIN: origin, INTAKE_ASSISTANT_URL: assistant.address, INTAKE_ASSISTANT_SECRET: assistant.secret };
+	const server = spawn(process.execPath, ['build'], { cwd: root, env: environment, stdio: 'ignore' });
+	try {
+		await expect.poll(() => fetch(`${origin}/health`).then((r) => r.status, () => 0), { timeout: 15_000 }).toBe(200);
+		await work(origin);
+	} finally {
+		server.kill();
+		await assistant.stop();
+	}
+}
 
 export function runNode(args: string[], environment: Record<string, string>, answers: string[] = []) {
 	return new Promise<{ code: number | null; output: string }>((resolve) => {
