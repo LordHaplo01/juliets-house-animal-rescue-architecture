@@ -61,7 +61,7 @@ test('follows an issue from the first photo until it is resolved, and reopens it
 	await page.goto(address);
 	await expect(page.locator('.issue')).toContainText('Watching · Checked today');
 	await page.goto('/');
-	await expect(page.locator(test.info().project.name === 'phone' ? '.lead' : '.animal-table')).toContainText(
+	await expect(page.locator(test.info().project.name === 'phone' ? '.lead' : '.animal-table').first()).toContainText(
 		test.info().project.name === 'phone' ? '1 open issue' : 'Nose injury'
 	);
 	await page.goto(address);

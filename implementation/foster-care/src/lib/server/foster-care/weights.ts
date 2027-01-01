@@ -137,8 +137,9 @@ export function weightMarks(low: number, high: number, unit: WeightUnit): number
 	const steps = unit === 'grams' ? [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10_000] : [0.5, 1, 2, 4, 8, 16, 32, 80, 160, 320];
 	const [least, most] = [low / size, high / size];
 	for (const step of steps) {
-		const from = Math.floor(least / step + 1e-9);
-		const to = Math.max(Math.ceil(most / step - 1e-9), from + 2);
+		// Saved weights are rounded, so 24 oz can come back a hair over 24.
+		const from = Math.floor(least / step + 0.001);
+		const to = Math.max(Math.ceil(most / step - 0.001), from + 2);
 		if (to - from <= 4) return Array.from({ length: to - from + 1 }, (_, index) => (from + index) * step * size);
 	}
 	// Far more than any animal here. The two ends are enough.

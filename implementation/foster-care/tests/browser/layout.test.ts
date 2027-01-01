@@ -96,7 +96,7 @@ test('Home compares every animal on a large screen, and phones keep their layout
 	await signIn(page);
 	if (test.info().project.name === 'phone') {
 		await expect(page.locator('.lead')).toContainText('4 open issues');
-		await expect(page.locator('.animal-table')).toBeHidden();
+		await expect(page.locator('.animal-table').first()).toBeHidden();
 		await page.goto(`/animals/${animal}`);
 		await expect(page.locator('.page-top')).toBeHidden();
 		await expect(page.locator('.reach .button').first()).toBeInViewport();

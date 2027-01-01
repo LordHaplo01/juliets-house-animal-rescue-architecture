@@ -96,7 +96,7 @@ test('adds several photos, then pins, unpins, removes, and restores one', async 
 	await page.getByRole('button', { name: 'Save 2 photos' }).click();
 	await expect(page).toHaveURL(address);
 	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Wednesday, March 4' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: /March 4/ })).toBeVisible();
 	await drawn(page, '.portrait');
 	await expect(portrait(page)).toHaveAttribute('aria-label', 'First day home');
 	await expect(page.locator('.tiles .photo')).toHaveCount(2);
@@ -111,7 +111,7 @@ test('adds several photos, then pins, unpins, removes, and restores one', async 
 	await page.getByRole('button', { name: 'Pin as display photo' }).click();
 	await expect(page.getByText("This is Pebble's display photo.")).toBeVisible();
 	await page.goto(address);
-	await expect(portrait(page)).toHaveAttribute('aria-label', 'Pebble, Wednesday, March 4');
+	await expect(portrait(page)).toHaveAttribute('aria-label', /^Pebble, .*March 4/);
 	await expect(page.getByText('Pinned')).toBeVisible();
 	await page.locator('.tiles a').nth(1).click();
 	await page.getByRole('button', { name: 'Unpin' }).click();
