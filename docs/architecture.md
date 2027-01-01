@@ -125,10 +125,11 @@ The Laundry implementation assembles a mobile-friendly page in an n8n workflow, 
 
 # Shared Concepts and Organization Boundaries
 
-The following decisions are accepted. Animal identity and the people and roles list have a first implementation, deployed with Foster Care:
+The following decisions are accepted. Animal identity and the people and roles list have a first implementation, deployed with Foster Care. Intake is not built yet:
 
 - **Animal identity:** the platform gives each animal its own identifier. A Pawlytics identifier is optional, and Pawlytics remains authoritative for official animal records. See [ADR-007](adr/007-platform-animal-identity.md).
 - **People and roles:** there is one platform-wide list of people, who can hold several roles or none. Each capability defines what those roles may do. Authentication remains separate and replaceable. Laundry's separate list moves to the platform-wide list at a later date. See [ADR-008](adr/008-platform-people-and-roles.md).
+- **Intake:** an intake in Foster Care saves a report and creates platform animal records. Both are working information. Official records still need a later human process. See [ADR-012](adr/012-intake-in-the-platform.md).
 - **Organizations:** each organization has its own deployment and data. Its rules, choices, contacts, checklists, messages, units, and branding are settings. See [ADR-009](adr/009-separate-deployment-per-organization.md).
 - **Channels and Requests:** any capability can use a shared way to raise a Request, involve people, and keep the conversation. A Request is not a Task and never replaces a phone call for urgent concerns. See [ADR-010](adr/010-shared-channels-and-requests.md).
 - **Record and delivery:** the platform holds the record. Email and messaging apps deliver it and can be replaced. See [ADR-011](adr/011-platform-record-and-replaceable-delivery.md).
@@ -168,6 +169,8 @@ Accepted Foster Care experiences are a mobile-friendly web experience, email, an
 Responsible for understanding user intent and orchestrating platform capabilities.
 
 This layer is used by AI-enabled experiences and is not required for User Experiences that do not use AI.
+
+Foster Care does not require AI. In its accepted intake, an optional assistant returns a draft that the application checks and a person saves.
 
 Volunteer Task Coordination does not require AI. Deterministic inbound SMS interactions may invoke Business Services without AI Orchestration.
 
@@ -211,7 +214,7 @@ Business Services are independent of the user interface and may be consumed by c
 ### Architecturally Accepted / Partially Implemented
 
 - Volunteer Task Coordination — a reusable Business Capability realized through Business Services. A Laundry-specific proof of concept exists. The full reusable capability is not implemented, and its solution design is incomplete.
-- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster: sign-in, animals, photos, and updates.
+- [Foster Care](capabilities/foster-care.md) — the first slice of Foster Management. The [Solution Design](solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, and health issues. A redesign and intake are accepted but not built.
 
 ### Architecturally Accepted / Not Implemented
 

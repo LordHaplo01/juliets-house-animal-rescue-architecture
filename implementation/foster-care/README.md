@@ -4,9 +4,11 @@ The Foster Care web experience described in the [Solution Design](../../docs/sol
 
 ## Status
 
-Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates record weights, health choices, and notes, with history, corrections, and moving an update to the right animal.
+Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01. A foster can sign in, add and edit animals, add photos, and adjust how photos are shown. Updates record weights, health choices, and notes, with history, corrections, and moving an update to the right animal.
 
-Piece 4a is built but not yet tested or deployed: health issues, the desktop layout, and the weight chart. Care status and care schedules are not built yet.
+Health issues can be followed with check-ins and photos, and the Animal Page has a desktop layout and a weight chart.
+
+Next are a redesign, piece 4c, and [intake](../../docs/solution-design/foster-care.md#intake), piece 4d. Both are designed but not built. Care status and care schedules are not built yet.
 
 ## Try It
 

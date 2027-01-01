@@ -81,3 +81,11 @@ Published Observation Reports remain organizational working information until a 
 The approved Volunteer Task Coordination reconciliation clarified the earlier references to the Observation Report as primary "throughout the platform" and to future services operating on published Observation Reports. Those statements apply to Observation information and its relationship to Intake, not to every Business Capability. Independent operational artifacts such as Tasks and Volunteer Commitments do not originate from the Observation workflow.
 
 This clarification preserves the original accepted Observation-first decision; it does not supersede this ADR or define the future Observation-to-Intake design. [ADR-006](006-platform-owned-business-information.md) separately establishes platform-owned business information and supporting technical state.
+
+---
+
+## Scope Clarification — 2027-01-01
+
+[ADR-012](012-intake-in-the-platform.md) accepts intake inside the platform. Its Intake Report is the platform's stored form of an Observation Report, and saving one also creates platform animal records. Those are working information, not official records.
+
+The reporter's review before saving still applies. Official animal records still require a later human process, as this ADR decided.

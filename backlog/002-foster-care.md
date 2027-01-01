@@ -4,7 +4,7 @@
 
 Solution Design
 
-Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31: the foundation, animals and photos, the server version, and updates. One foster uses it. Piece 4a, health issues, the desktop layout, and the weight chart, is built but not yet tested or deployed.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, and health issues with the desktop layout and weight chart. One foster uses it. A redesign, piece 4c, and intake, piece 4d, are designed but not built.
 
 Accepted decisions are recorded in these documents:
 
@@ -14,6 +14,7 @@ Accepted decisions are recorded in these documents:
 - [ADR-009 — Separate Deployment for Each Organization](../docs/adr/009-separate-deployment-per-organization.md)
 - [ADR-010 — Shared Channels and Requests](../docs/adr/010-shared-channels-and-requests.md)
 - [ADR-011 — Platform Record with Replaceable Delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md)
+- [ADR-012 — Intake in the Platform](../docs/adr/012-intake-in-the-platform.md)
 
 ## Requested By
 
@@ -77,6 +78,7 @@ The [capability document](../docs/capabilities/foster-care.md) contains the full
 - **Rescue rules come from the organization.** A foster cannot change or remove them. The more frequent rule applies if two match, and the Health Director or an Administrator can adjust a rule for one animal once the Health Director joins.
 - **Schedules inform and never block.** Due status appears only when a rule or reminder applies.
 - **All signed-in users can view every animal.** Editing an animal's record is limited to its assigned foster, the Health Director, and Administrators.
+- **An animal can have no foster.** An Administrator assigns one later. Until then, only the Health Director and Administrators can edit it.
 - **Adoption details about people are an exception.** Only the animal's foster and Administrators can see them.
 - **Leaving care never deletes a record.** Past animals move to their own area, and care schedules and reminders for them stop.
 - **An animal that died is shown respectfully.** It is left out of reminders, highlights, and celebratory wording.
@@ -91,9 +93,9 @@ The [capability document](../docs/capabilities/foster-care.md) contains the full
 
 | Role | Responsibility |
 | --- | --- |
-| Foster | Maintains the record for assigned animals, raises Requests, and views all animals. |
+| Foster | Adds intakes, maintains the record for assigned animals, raises Requests, and views all animals. |
 | Health Director | Reviews and responds to Health Requests and may update any animal's record. May adjust a rescue rule for one animal. |
-| Administrator | Manages people, access, and settings, including rescue rules. May adjust a rescue rule for one animal. |
+| Administrator | Adds intakes, assigns animals to fosters, and manages people, access, and settings, including rescue rules. May adjust a rescue rule for one animal. |
 
 ## Version 1
 
@@ -104,10 +106,12 @@ Each step is useful by itself.
 1. **Web experience and animal record**
    - A home page of the foster's animals with prominent photos
    - An Animal Page that is a tracker first: a large photo, weight, health information, care schedule, and history
-   - The newest photo shown by default unless one is pinned
+   - The newest photo shown by default unless one is pinned, leaving out photos of health issues when there is another
    - Health issues, such as an injury, followed with check-ins and photos until resolved
-   - A desktop layout that puts measurements first
    - A weight chart
+   - A redesign with a top bar, an account menu, and a three-column Animal Page
+   - Intake, which records found animals and creates their records, with an optional assistant that drafts the form
+   - Animals without a foster, which an Administrator can assign or move
    - Whole-litter weighing on one screen
    - Care schedules from rescue rules and foster reminders, showing what is due or overdue
    - Estimated birth dates
@@ -142,7 +146,7 @@ Short video is not in step 1. Decide on it right after Requests by email work, s
 - Adoption features beyond the care status, optional fields, and Adoption Requests above
 - An app store version
 - Adopter addresses, phone numbers, or email addresses
-- AI features
+- AI features, except the optional assistant that drafts an intake
 
 ### First-Use Experience
 
@@ -173,7 +177,7 @@ Work follows documentation, then design, then build. The week of 2026-12-29 is a
 | 3. Solution Design: experience | Complete. The foster approved rough mockups of the home page and Animal Page on 2026-12-30. |
 | 4. Solution Design: technical | Complete for step 1. The [Solution Design](../docs/solution-design/foster-care.md) was approved on 2026-12-30. It covers the data, sign-in, photo storage, care schedules, and backup. Email and messaging are designed before their build steps. |
 | 5a. Build: local foundation | Complete. The application runs locally with sign-in, database, settings, tests, and an empty home page. |
-| 5b. Build: deployed foundation | Deployed. The application runs on the server. The stack is being reduced from five containers to two, the application and its database, and the operator's existing backup tool copies its folder. A restore check of the earlier nightly backup succeeded on the server on 2026-12-31, and all tables and photos matched. The sign-in client ID and secret come from the application's entry in Authentik and are entered in the Komodo stack. |
+| 5b. Build: deployed foundation | Deployed. The application runs on the server. The stack was reduced from five containers to two, the application and its database, and the two-container version is running as of 2027-01-01. The operator's existing backup tool copies its folder. A reliable way to copy the database is still open. A restore check of the earlier nightly backup succeeded on the server on 2026-12-31, and all tables and photos matched. The sign-in client ID and secret come from the application's entry in Authentik and are entered in the Komodo stack. |
 | 5c. Build: web experience and animal record | The home page, Animal Pages, updates, photos, care schedules, and care status work for one foster's real animals, in the remaining pieces listed in the Solution Design. The foster reviews finished pages on a phone as they are built. |
 | 6. Build: Requests | Designed first. A Health or Adoption Request can be raised, emailed to default recipients, and resolved. A signed-in participant can add a person or a role, and anyone added receives the conversation so far and later messages. |
 | 7. Build: email replies | Replies are saved to the Request and shared with its participants. |
@@ -235,6 +239,19 @@ The preferred direction is a conversation with one responsible owner, not a form
 - Other Channels, such as Laundry
 - A General Channel
 - Settings that a Channel owner can change
+
+### Help and People
+
+- The assistant answers questions from the organization's foster guide.
+- A screen for managing people and roles, in place of the operator's commands.
+
+### Animals Surrendered by an Owner
+
+An intake could record who gave up an animal. The organization must first decide what it needs to know.
+
+- The person's name and contact details have their own fields, which only Administrators can see. They are never part of the description and are never sent to the assistant.
+- An Administrator can remove personal details that someone typed into a saved report.
+- A rule sets how long the details are kept.
 
 ### Organizational Use
 
@@ -309,6 +326,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, and 3 are released. Piece 4a is built. Release it after its tests pass in the server build and a fresh backup is saved. Then release the two-container version, after the operator confirms how the database is backed up. First install on a new server is a [later item](003-foster-care-first-install.md).
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, 3, and 4a are released. Build the redesign, piece 4c, and release it before starting intake, piece 4d. The two-container version is running. The operator still needs to choose a reliable way to back up the database before anyone other than the first foster relies on Foster Care, but this does not block a release. First install on a new server is a [later item](003-foster-care-first-install.md).
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first. No choice is marked urgent until the Health Director confirms them.
 3. Add workflow and sequence diagrams as the design is settled.

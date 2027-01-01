@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Define the Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention.
+Define the Business Capability for recording animals when they are found, keeping a lasting record of each animal in foster care, and asking for help when something needs attention.
 
 This specification is limited to Version 1. Later ideas are kept in the [Foster Care backlog item](../../backlog/002-foster-care.md). It does not define technical Solution Design.
 
 ## Status
 
-Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster: sign-in, animals, photos, and updates. Health issues, the desktop layout, and the weight chart are built but not yet tested or deployed. Care status and care schedules are not built yet.
+Architecturally accepted. The [Solution Design](../solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, health issues, the desktop layout, and the weight chart. A redesign and intake are accepted but not built. Care status and care schedules are not built yet.
 
 Foster Care is the first slice of Foster Management. The rest of Foster Management is not defined here.
 
@@ -29,6 +29,8 @@ Give one foster an attractive, modern web page for tracking each animal's care, 
 
 The Animal Page is a tracker first, with a large photo at the top. It is not a social feed.
 
+Intake comes first for many animals. It records where they were found and creates their records, so nobody enters them twice.
+
 Version 1 is built for one foster's own use and designed to extend to others. The web experience is its main product. Requests, email, and messaging support it.
 
 ---
@@ -37,9 +39,9 @@ Version 1 is built for one foster's own use and designed to extend to others. Th
 
 | Role | Responsibility |
 | --- | --- |
-| Foster | Maintains the records of assigned animals and raises Health and Adoption Requests. The only signed-in user at first. |
+| Foster | Adds intakes, maintains the records of assigned animals, and raises Health and Adoption Requests. The only signed-in user at first. |
 | Health Director | Reviews and responds to Health Requests and may update any animal's record. May adjust a rescue rule for one animal. Invited after email replies work. |
-| Administrator | Manages people, access, and settings, including rescue rules. May adjust a rescue rule for one animal. |
+| Administrator | Adds intakes, assigns animals to fosters, and manages people, access, and settings, including rescue rules. May adjust a rescue rule for one animal. |
 | Email recipient | Receives a Request by email and may reply. May be a default recipient or someone added to the Request. Does not need an account. |
 
 People and roles come from the platform-wide list described in [ADR-008](../adr/008-platform-people-and-roles.md).
@@ -49,14 +51,14 @@ People and roles come from the platform-wide list described in [ADR-008](../adr/
 # Preconditions
 
 - The foster is signed in, or is using a messaging bot connected to that foster.
-- The animal has a platform record, or the foster is creating one. A Pawlytics identifier is not required.
+- The animal has a platform record, or a foster or Administrator is creating one. A Pawlytics identifier is not required.
 - Default recipients and messages are configured before a Request is emailed.
 
 ---
 
 # Trigger
 
-This capability begins when a foster:
+This capability begins when a foster or an Administrator records animals that were found, or when a foster:
 
 - Starts caring for an animal
 - Records an update or photo
@@ -70,6 +72,16 @@ This capability begins when a foster:
 Version 1 is delivered in four steps. Each step is useful by itself.
 
 ## Step 1: Web Experience and Animal Record
+
+**Intake**
+
+1. A foster or an Administrator opens a new intake.
+2. They fill in the form, or describe what they found and let the assistant draft it.
+3. They check and correct the report. An Administrator also chooses who will foster the animals, or "No one yet".
+4. They save it. The platform keeps the Intake Report and creates a record for each animal.
+5. An Administrator can assign a foster later, or move an animal to a different foster.
+
+**Care**
 
 1. The foster opens a home page of current animals with prominent photos.
 2. The foster selects an animal and sees a large photo, followed by its weight, health information, care schedule, and history.
@@ -119,6 +131,26 @@ Version 1 is delivered in four steps. Each step is useful by itself.
 - Every part of an update can be corrected. The earlier version is kept.
 - An update recorded for the wrong animal can be moved by someone who can edit both animals. Both histories show the move.
 
+## Intake
+
+- An intake has one report and one or more animals. Nothing is required except one animal.
+- Saving creates one platform animal record for each animal, together with the report. If part of it can't be saved, none of it is. A photo that fails is added again later and does not undo the intake.
+- An animal without a name gets a label, such as "Orange kitten", that can be changed.
+- An age becomes an estimated birth date only when the person gives an amount, such as "about 8 weeks". Otherwise, the person's words are kept.
+- A foster's intake assigns the animals to that foster. An Administrator chooses "No one yet", which is the default, themselves if they are a foster, or another foster. Someone who holds both roles gets the Administrator's choice.
+- The assistant only drafts the form. It does not guess what was not stated, replace what a person typed, or save anything.
+- **The form works fully without the assistant.**
+- A saved report shows what was reported at the time and is not edited. Corrections are made on the animals.
+- An Intake Report records the signed-in person who added it, from their account. It has no fields for the name or contact details of anyone else. The form asks people not to include another person's name, phone number, email, or home address.
+- An Intake Report is not an official animal record, and nothing is sent to Pawlytics.
+
+## Assigning a Foster
+
+- An animal has one current foster or none.
+- Only an Administrator can assign a foster or move an animal to a different foster. Earlier assignments are kept.
+- Setting an animal back to "no foster" is not included.
+- Assigning or moving an animal does not change its care status.
+
 ## Care Schedules
 
 A care schedule has two sources:
@@ -138,7 +170,7 @@ A care schedule has two sources:
 
 ## Photos
 
-- The newest photo is shown by default unless one is pinned.
+- The newest photo is shown by default unless one is pinned. A photo attached to a health issue or its check-ins is used only if it is pinned or the animal has no other photo.
 
 ## Care Status
 
@@ -170,6 +202,8 @@ Each animal has one current care status:
 - Every signed-in user can view every animal's record, except as stated below.
 - **Exception:** adoption details about people are visible only to the animal's foster and Administrators. They are not included in Requests, emails, or bot messages.
 - Only the animal's assigned foster, the Health Director, and Administrators can edit its record. The Health Director's access does not include adoption details about people.
+- Everyone signed in can view an animal without a foster. Only the Health Director and Administrators can edit it.
+- Fosters and Administrators can add an intake. Every signed-in user can view Intake Reports.
 - After a transfer to another foster, the new foster takes over editing and access to adoption details. The earlier foster can still view the record, but not those details.
 - Only the animal's foster can add or change its foster reminders.
 - There is no public or guest access to the web experience. An email recipient sees only what is emailed.
@@ -195,7 +229,9 @@ Each animal has one current care status:
 
 | Artifact | Meaning |
 | --- | --- |
+| Intake Report | Where and when animals were found, who recorded it, and the person's own description, with links to the animals. |
 | Animal record | The platform's working record of one animal, identified by a platform identifier. |
+| Foster assignment | Who fosters an animal and from when, with earlier assignments kept. |
 | Update | Anything a foster chooses to record about an animal at a point in time. |
 | Health issue | Something about one animal's health that is followed over time, with its check-ins, photos, and status. |
 | Care status history | Each care status, with its date and optional note. |
@@ -210,7 +246,7 @@ These are platform-owned working information under [ADR-006](../adr/006-platform
 
 # Business Services
 
-Foster Care is realized through Business Services that govern animal records, updates, care schedules, care status, and access.
+Foster Care is realized through Business Services that govern intake, foster assignment, animal records, updates, care schedules, care status, and access.
 
 Channels and Requests are shared across the platform under [ADR-010](../adr/010-shared-channels-and-requests.md). Foster Care uses them; it does not own a separate version.
 
@@ -242,7 +278,7 @@ Version 1 has no Pawlytics integration.
 - **Email:** a way to receive and reply to Requests without an account.
 - **Messaging bot:** a quick way for the foster to send updates and photos and receive reminders.
 
-All experiences use the same record. AI is not required.
+All experiences use the same record. AI is not required. An optional assistant can draft an intake form for a person to check.
 
 ---
 
@@ -252,6 +288,9 @@ Before saving, the platform confirms that:
 
 - The person is known and allowed to make the change.
 - The update, photo, or reply is matched to the correct animal or Request. An unclear match is not guessed.
+- An intake has at least one animal, and the person may choose the foster they named.
+- A repeated save of the same intake adds nothing.
+- A draft from the assistant has the expected structure. Otherwise, it is ignored.
 - A care status change includes a date.
 - A Request has a subject and at least one recipient before it is emailed.
 - A person who is not yet on the people list has a name and email address before being added to a Request.
@@ -263,6 +302,8 @@ Missing health information is not an error.
 # Error Conditions
 
 - A photo cannot be saved.
+- The assistant is unavailable, or its draft cannot be used. The form still works.
+- Someone else assigned the animal first.
 - A message or reply cannot be matched to an animal or Request.
 - A reply cannot be confirmed as coming from a known participant.
 - An email or reminder cannot be delivered.
@@ -273,6 +314,7 @@ A delivery failure does not remove the saved Request. The foster must be able to
 
 # Human Review Requirements
 
+- The person who adds an intake reviews the report before saving it, whether or not the assistant drafted it.
 - People decide what to record, what a health concern means, and when a Request is resolved.
 - Foster Care does not create or modify official records. Any future change to Pawlytics requires the applicable human review and authorization.
 
@@ -283,6 +325,7 @@ A delivery failure does not remove the saved Request. The foster must be able to
 - Require sign-in for the web experience.
 - Limit editing and adoption details to the roles listed under Access.
 - Treat incoming email and bot messages as untrusted until the sender is confirmed.
+- Treat an intake description as information, never as instructions to the assistant. Do not keep it outside the Intake Report.
 - Remember that emailed information leaves the platform's control, and that anyone added to a Request receives the conversation so far.
 - Keep contact details in private configuration or protected platform data, never in this repository.
 - Back up records and photos, and test recovery before adding the first real animal. Keep an off-site copy before anyone other than the first foster relies on them.
@@ -294,6 +337,7 @@ A delivery failure does not remove the saved Request. The foster must be able to
 The foster should be able to determine:
 
 - Who recorded or changed information, and when
+- Who assigned or moved an animal, and its earlier fosters
 - Who was added to a Request, by whom, and when
 - Whether a Request was sent or its delivery failed
 - Whether a Request is open or resolved
@@ -330,6 +374,7 @@ See Later Versions in the [Foster Care backlog item](../../backlog/002-foster-ca
 
 # Related ADRs
 
+- [ADR-004 — Observation-First Business Model](../adr/004-observation-first-business-model.md)
 - [ADR-005 — Reusable Document Service](../adr/005-reusable-document-service.md)
 - [ADR-006 — Platform-Owned Business Information](../adr/006-platform-owned-business-information.md)
 - [ADR-007 — Platform Animal Identity](../adr/007-platform-animal-identity.md)
@@ -337,9 +382,10 @@ See Later Versions in the [Foster Care backlog item](../../backlog/002-foster-ca
 - [ADR-009 — Separate Deployment for Each Organization](../adr/009-separate-deployment-per-organization.md)
 - [ADR-010 — Shared Channels and Requests](../adr/010-shared-channels-and-requests.md)
 - [ADR-011 — Platform Record with Replaceable Delivery](../adr/011-platform-record-and-replaceable-delivery.md)
+- [ADR-012 — Intake in the Platform](../adr/012-intake-in-the-platform.md)
 
 ---
 
 # Related Diagrams
 
-The [Solution Design](../solution-design/foster-care.md) contains draft container and data model diagrams. Workflow and sequence diagrams do not exist yet and should follow [Diagram Standards](../diagram-standards.md).
+The [Solution Design](../solution-design/foster-care.md) contains draft container and data model diagrams and a sequence diagram for intake. Other workflow and sequence diagrams do not exist yet and should follow [Diagram Standards](../diagram-standards.md).

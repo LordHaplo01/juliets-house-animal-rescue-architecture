@@ -28,13 +28,14 @@ Document Service is a reusable Platform Service. An initial implementation suppo
 
 ## Architecturally Accepted / Partially Implemented
 
-- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster, from [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, photo adjustment, and updates. Health issues, the desktop layout, and the weight chart are built but not yet tested or deployed. Care status and care schedules are not built yet.
-- Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), and [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md).
+- [Foster Care](../docs/capabilities/foster-care.md), the first slice of Foster Management. Version 1 is built for one foster's own use. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster, from [`implementation/foster-care/`](../implementation/foster-care/README.md): sign-in, animals, photos, photo adjustment, updates, health issues, the desktop layout, and the weight chart. A redesign (piece 4c) and [intake](../docs/adr/012-intake-in-the-platform.md) (piece 4d) are designed but not built. Care status and care schedules are not built yet.
+- Shared decisions that support it: [platform animal identity](../docs/adr/007-platform-animal-identity.md), [platform-wide people and roles](../docs/adr/008-platform-people-and-roles.md), [a separate deployment for each organization](../docs/adr/009-separate-deployment-per-organization.md), [Channels and Requests](../docs/adr/010-shared-channels-and-requests.md), [a platform record with replaceable delivery](../docs/adr/011-platform-record-and-replaceable-delivery.md), and [intake in the platform](../docs/adr/012-intake-in-the-platform.md).
 
 ## Not Implemented
 
 - Update Animal
-- Observation-to-Intake bridge
+- Observation-to-Intake bridge, meaning the human process that leads to an official record
+- Intake in Foster Care
 - Pawlytics integration
 
 ## Observation Semantics
@@ -59,6 +60,8 @@ Publish Observation Report publishes the confirmed Observation Report as organiz
 
 A separate future organizational review process will determine whether a published Observation Report becomes an Intake. That Observation-to-Intake bridge is not implemented.
 
+[ADR-012](../docs/adr/012-intake-in-the-platform.md) accepts a different use of the word. "Intake" in Foster Care will save an Intake Report, the platform's stored form of an Observation Report, and create platform animal records. It does not create official records. It is not built, so the interaction above is still the current one.
+
 ## Accepted Ownership and Authorization
 
 [ADR-006](../docs/adr/006-platform-owned-business-information.md) permits the platform to own business information created and managed by its own Business Capabilities. External Systems retain authority over records explicitly assigned to them. Physical storage location does not determine business authority.
@@ -72,6 +75,8 @@ Volunteer responsibility-changing self-service actions require explicit confirma
 ## Current Persistence
 
 Excel currently provides intermediate persistence and visualization for published Observation Reports.
+
+The spreadsheet, the chat page, and the separate form will be retired after Intake in Foster Care works. Their records were test data and will not be imported.
 
 Excel is an implementation mechanism, not the architectural system of record. The architecture must allow Excel to be removed or replaced without changing the Observation business capability model.
 

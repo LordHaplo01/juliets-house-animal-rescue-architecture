@@ -45,7 +45,7 @@ These assumptions represent the team's current understanding of the organization
 - Pawlytics provides a supported GraphQL API suitable for future integration.
 - OAuth credentials will be available for production integration.
 - Google Workspace is available for organizational collaboration.
-- Excel currently provides intermediate persistence and visualization for published Observation Reports. It is not the authoritative animal system of record and is expected to be removable without changing the business capability model.
+- Until [Intake in the Platform](adr/012-intake-in-the-platform.md) works, Excel provides intermediate persistence and visualization for published Observation Reports. It is not the authoritative animal system of record and is expected to be removable without changing the business capability model.
 - Mailchimp is used by the organization, but its current implementation and future integration requirements are not yet fully understood.
 - The organizational knowledge base will continue to expand as additional documentation becomes available.
 - Modern mobile devices used by volunteers will provide native support for voice input and photo capture.
@@ -76,6 +76,7 @@ These boundaries are approved decisions, not assumptions awaiting validation:
 - [ADR-009](adr/009-separate-deployment-per-organization.md) gives each organization its own deployment, data, and settings.
 - [ADR-010](adr/010-shared-channels-and-requests.md) makes Channels and Requests shared across the platform. Task coverage and commitment rules stay with Task Coordination.
 - [ADR-011](adr/011-platform-record-and-replaceable-delivery.md) keeps the record in the platform. Email and messaging apps are replaceable ways to deliver it.
+- [ADR-012](adr/012-intake-in-the-platform.md) makes intake part of Foster Care. An Intake Report is working information, and an assistant may draft it but never saves it.
 - Authentication and business authorization are separate: the platform resolves authenticated identities, while Business Services enforce volunteer and coordinator permissions. Traefik and Authentik are replaceable choices for the current Laundry proof of concept, not permanent platform dependencies; volunteers do not require n8n accounts.
 
 ---

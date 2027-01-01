@@ -8,7 +8,9 @@ The capability document is authoritative for business rules. This document cover
 
 ## Status
 
-Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31: the foundation, animals and photos, the server version, and updates. Piece 4a, health issues, the desktop layout, and the weight chart, is built but not yet tested or deployed. All tests run in the server's image build. Steps 2 to 4 each need their own approved design.
+Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, and health issues with the desktop layout and weight chart. All tests run in the server's image build. The server runs the two-container version, confirmed by the owner on 2027-01-01.
+
+Two pieces are designed but not built. The owner approved the mockup of the redesign, piece 4c, on 2027-01-01. The design of [Intake](#intake), piece 4d, was approved the same day. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -27,6 +29,7 @@ Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, and 3 are released and runn
 - [Permissions](#permissions)
 - [Sign-In and Sessions](#sign-in-and-sessions)
 - [Photo Handling](#photo-handling)
+- [Intake](#intake)
 - [Care Schedule Calculation](#care-schedule-calculation)
 - [Settings](#settings)
 - [Change History](#change-history)
@@ -53,6 +56,7 @@ Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, and 3 are released and runn
 | Database | A dedicated platform PostgreSQL database, separate from the one the Laundry proof of concept uses |
 | Photos | Files on server storage, with details in the database |
 | Sign-in | OpenID Connect directly in the application, using Authentik |
+| Intake assistant | Optional. One n8n workflow and a local model turn a description into a draft. The application checks it, and a person saves it. |
 | Delivery in later steps | n8n sends and receives messages. The application owns all rules and data. |
 | Settings | A private file outside the repository, with a placeholder example in the repository |
 
@@ -83,6 +87,7 @@ The [README](../../README.md#platform-context) holds the only System Context dia
 - Fosters use the web experience on a phone or computer. The foster is the only signed-in user at first.
 - The Health Director and Administrators have permissions from the start, but the Health Director is not invited until step 3 works.
 - Pawlytics remains authoritative for official animal records. There is no Pawlytics integration in Version 1. An animal's Pawlytics identifier can be typed in and is optional.
+- Intake is part of Foster Care from piece 4d. It doesn't use Pawlytics, and it replaces the earlier spreadsheet, chat page, and form.
 - The Laundry proof of concept continues unchanged, with its own database and list of people.
 
 ---
@@ -102,6 +107,8 @@ flowchart LR
         Database[("Platform database<br/>PostgreSQL")]
         Photos[("Photo storage<br/>server volume")]
         Settings["Settings file<br/>private, read-only"]
+        Assistant["Intake assistant workflow<br/>n8n, piece 4d"]
+        Model["Local model<br/>piece 4d"]
         Delivery["Delivery workflows<br/>n8n, steps 2 to 4"]
     end
 
@@ -117,6 +124,9 @@ flowchart LR
     Settings -->|"Read at startup"| App
     Database -->|"Copies files"| Backup
     Photos -->|"Copies files"| Backup
+    App -.->|"Description"| Assistant
+    Assistant -.->|"Draft only"| App
+    Assistant -.->|"Prompt"| Model
     App -.->|"Messages to deliver"| Delivery
     Delivery -.->|"Results and replies"| App
     Delivery -.->|"Sends and receives"| Providers
@@ -124,7 +134,7 @@ flowchart LR
 
 **Notes**
 
-- Dotted lines are not part of step 1.
+- Dotted lines are not built yet. The intake assistant belongs to step 1, piece 4d, and is optional. Delivery belongs to steps 2 to 4.
 - The proxy handles HTTPS and routing. It does not sign people in to Foster Care or supply identity.
 - The application and database have no public ports. Inside the stack, only the application can reach the database and photo storage. The operator's backup tool copies the files on the server.
 - Laundry is not shown because step 1 does not connect to it. It keeps its current address.
@@ -140,8 +150,9 @@ It is one application, but the code keeps the architecture's layers apart.
 | Part | Layer | Responsibility |
 | --- | --- | --- |
 | Pages and forms | Experience | Show information and collect input. No business rules. |
-| Foster Care services | Business Services | Updates, care status, adoption details, schedules, and permission checks |
+| Foster Care services | Business Services | Updates, intake, assignment, care status, adoption details, schedules, and permission checks |
 | Shared modules | Platform Services | Animals, people, documents, settings, and change history |
+| Assistant connection | AI Orchestration | Added in piece 4d. Sends a description and returns a checked draft. It can't save anything. |
 | Delivery connection | Integration Services | Added in step 2 |
 
 - Pages call Foster Care services, which call shared modules. Shared modules never call Foster Care.
@@ -154,95 +165,123 @@ It is one application, but the code keeps the architecture's layers apart.
 
 # Screens
 
-The designs are mobile first. The foster approved rough mockups of Home and the Animal Page on 2026-12-30. The finished pages are reviewed on a phone as they are built. All animals and values below are made up.
+The designs are mobile first. The owner approved a mockup of the redesign, piece 4c, on 2027-01-01. It replaces the earlier cream and rust look and the earlier desktop layouts of Home and the Animal Page. The mockup is private because it shows real animals. The finished pages are reviewed on a phone as they are built. All animals and values below are made up.
+
+## Page Frame
+
+Every page has the same top bar.
+
+- **Name:** "Foster Care", with the organization's name beneath it.
+- **Main navigation:** Animals and Intake. Intake appears when piece 4d is released, and only for people who may [add an intake](#permissions).
+- **Account menu:** a round button with the person's initial. It holds Appearance (Auto, Light, or Dark) and "Sign out", which move here from the footer. The footer is removed if nothing is left in it.
+
+The menu works with a keyboard. It closes with Escape or a click outside, and returns focus to its button. Without scripts, a person can still open it and sign out, and the page follows the device's light or dark mode.
+
+The sign-in page shows the bar without links or the account button.
+
+Content is centered and at most 1800 pixels wide. Forms and lines of text are narrower, so they stay easy to read.
 
 ## Home
 
-These describe the phone. Screens 64rem and wider use the [desktop layout](#desktop-layout).
-
-1. **Lead animal:** the current animal with the newest photo, shown large.
-2. **Other current animals:** smaller, ordered by newest photo.
-3. **Past animals:** a separate row for animals that were adopted, transferred, or returned.
-4. **Remembered:** a quiet link to a separate area for animals that died.
-
-Each animal shows its name and a short status, such as "Weight due" or "Weighed this morning". If no rule or reminder applies, it shows the latest update without suggesting that something is missing.
-
-An animal's display photo is its newest that can be shown, unless one is pinned. An animal without a photo has a simple placeholder and an "Add photo" button. An animal with an open [health issue](#health-issues) has a small mark with the number of issues, in words and not only color. "Weigh litter" and "Add animal" are also on this screen.
-
-## Animal Page
-
-```text
-+----------------------------------+
-|                                  |
-|        Large photo               |
-|                                  |
-|  Biscuit                         |
-|  Cat, about 9 weeks (estimated)  |
-|  "Falls asleep in the food bowl" |
-+----------------------------------+
-|  Weight        2 lb 0.1 oz       |
-|  +1.5 oz over 3 days             |
-|  [ chart ]              [ Log ]  |
-+----------------------------------+
-|  Eating     Good      Today      |
-|  Stool      Soft      Yesterday  |
-|  Urine      Not recorded         |
-|  ...                      More   |
-+----------------------------------+
-|  Care schedule                   |
-|  Weigh-in   Due this evening     |
-|             Rescue rule          |
-|  Nail trim  Due Friday           |
-|             Your reminder        |
-+----------------------------------+
-|  History                         |
-+----------------------------------+
-|          [ + Add photo ]         |
-+----------------------------------+
-```
-
-1. **Photo and identity:** name, species, age, and an optional personal line written by the foster.
-2. **Open health issues:** shown before weight when there are any. See [Health Issues](#health-issues).
-3. **Weight:** latest value, change, and chart.
-4. **Health metrics:** latest value and when it was recorded. Tapping a metric opens its entry form.
-5. **Care schedule:** what is due, overdue, or next, and whether it comes from a rescue rule or the foster.
-6. **History:** a plain list by date that can be filtered by type. It has no likes, comments, or feed features.
-
-On a phone, "Add update" and "Add photo" stay within reach at the bottom of the screen. "Ask for help" is added in step 2 and is not shown as a disabled button before then.
-
-If the animal's age is unknown, the page suggests adding an estimate and explains that age-based care will then appear.
-
-## Desktop Layout
-
-Screens 64rem and wider put measurements first. Narrower screens keep the phone layout.
+The title is "Your fosters".
 
 ```text
 +--------------------------------------------------------------------------------+
-| < Home   Biscuit                                  [ Add update ] [ Add photo ] |
-+---------------+--------------------------------------------+-------------------+
-| +-----------+ | OPEN ISSUES                   [ Add issue ]| HISTORY           |
-| |  photo    | | Nose injury   Open      Checked yesterday  | Today             |
-| |  220 px   | | Sneezing      Watching  Checked today      |  2 lb 0.1 oz      |
-| +-----------+ +--------------------------------------------+  Ate well         |
-| Cat, 9 weeks  | WEIGHT  2 lb 0.1 oz     [ chart           ]| Yesterday         |
-| Female        | +1.5 oz over 3 days     [                 ]|  Soft             |
-|               +--------------+--------------+--------------+  Nose injury      |
-| LITTERMATES   | Eating       | Stool        | Urine        |                   |
-| ( ) ( ) ( )   | Ate well     | Soft         | Not recorded |                   |
-|               +--------------+--------------+--------------+                   |
-|               | Eyes, nose   | Energy       | Temperature  |                   |
-|               +--------------+--------------+--------------+                   |
-|               | More metrics, then photos, newest first    |                   |
-+---------------+--------------------------------------------+-------------------+
+| Foster Care      Animals                                                  ( F )|
+| Organization                                                                   |
++--------------------------------------------------------------------------------+
+| Your fosters                                                    [ Add animal ] |
+|                                                                                |
+| +---------+---------------------------------------------+  Recent activity     |
+| |         | Biscuit   (Nose injury, open)               |  Biscuit ate well    |
+| |  photo  | Last weight    Change          Latest update|  Today, 8:10 AM      |
+| | 200 px  | 2 lb 0.1 oz    +1.5 oz, 3 days Today        |  ------------------  |
+| |         | [ Add update ] [ Add photo ]                |  Pepper has a photo  |
+| +---------+---------------------------------------------+  Yesterday           |
+| | Pepper ...                                            |                      |
+| +-------------------------------------------------------+                      |
+|                                                                                |
+| With other fosters                                                             |
+| photo  Name      Last weight    Change    Latest update    Open issues         |
++--------------------------------------------------------------------------------+
 ```
 
-- **The no-scrolling rule:** on a 1920x1080 screen, open issues, weight with its chart, and every metric that is shown first are visible without scrolling. It holds for up to four open issues. More issues are still listed, but may push metrics down.
+- **Cards:** each of the person's own animals is a wide card with a photo, name, open issues, last weight, change, latest update, and labeled "Add update" and "Add photo" buttons. The photo and name open the animal's page.
+- **Many animals:** with more than 8 of their own, a person sees the compact table instead. Animals with other fosters always use the compact table.
+- **Order:** animals with the newest photo come first, as before.
+- **Recent activity:** on wide screens, the 8 newest updates and photos from the person's own animals. It is read from existing records, and nothing new is stored.
+- **On a phone,** cards stack with the photo on top, and Recent activity is not shown.
+- Nothing suggests that something is missing. An animal with no weight says "None yet".
+- Open issues are shown in words, not only color.
+- An animal without a photo has a simple placeholder.
+
+Later pieces add to this page: animals that need a foster in piece 4d, "Weigh litter" in piece 4b, rows for past animals and a quiet link to Remembered in piece 5, and a short status such as "Weight due" in piece 6.
+
+**Which photo is shown.** The first that applies:
+
+1. The pinned photo
+2. The newest photo that is not attached to a health issue or its check-ins
+3. The newest photo of any kind
+
+A photo of an injury therefore doesn't become an animal's picture on its own, but it can still be pinned. A resolved issue counts as a health issue, and a removed one doesn't. Photos that can't be shown are skipped. This is worked out when the page is opened, so linking an update to an issue later also changes it. Nothing new is stored.
+
+## Animal Page
+
+Wide screens have three columns: who the animal is, measurements, and history with photos.
+
+```text
++--------------------------------------------------------------------------------+
+| < Animals                                                                      |
+| Biscuit  Edit        [ Add photo ] [ Report a health issue ] [ Add update ]    |
++----------------+----------------------------------------+----------------------+
+| +------------+ | OPEN HEALTH ISSUES                     | HISTORY [Everything] |
+| |            | | Nose injury, open    Checked yesterday |  Today, 8:10 AM      |
+| |   photo    | | Sneezing, watching   Checked today     |  Ate well, playful   |
+| |            | +----------------------------------------+  ------------------  |
+| |            | | TODAY                          8:10 AM |  Yesterday           |
+| +------------+ | +------------+ +------------+          |  Soft stool          |
+| "Falls asleep  | | Eating     | | Energy     |          |                      |
+|  in the bowl"  | | Ate well   | | Playful    |          | PHOTOS               |
+| Age   9 weeks  | +------------+ +------------+          | +-----+ +-----+      |
+|       (est.)   | Not logged yet                         | |     | |     |      |
+| Sex   Female   | [ Stool: Soft, yesterday ] [ Urine ]   | +-----+ +-----+      |
+|                | [ Temperature ] [ Ears ] ...           | +-----+ +-----+      |
+| LITTERMATES    +----------------------------------------+ |     | | Add |      |
+| ( ) Pepper     | WEIGHT 2 lb 0.1 oz  [ chart ] [ Log ]  | +-----+ +-----+      |
++----------------+----------------------------------------+----------------------+
+```
+
+1. **Header:** a way back to Animals, the name, Edit, "Add photo", "Report a health issue", and "Add update" as the main action.
+2. **Who the animal is:** photo, the optional personal line, age, sex, color, litter, and littermates. If the age is unknown, the page suggests adding an estimate.
+3. **Open health issues:** first, in their own panel above Today, when there are any. When there are none, a small "None open" panel goes last in the column. Measurements never appear under a "Health issues" heading. See [Health Issues](#health-issues).
+4. **Today:** every result recorded today, in the organization's time zone. If a metric was recorded more than once, the latest is shown.
+5. **Not logged yet:** one button for each remaining metric. It opens the update form at that metric. When there is an older result, the button includes it and its date, such as "Stool: Soft, yesterday". **The last known value is never hidden.** Every metric is visible, with no "More".
+6. **Weight:** latest value, change, chart, and "Log weight". With no weights, one short line takes the place of the chart.
+7. **History:** a plain list by date, filtered with one select list. Without scripts, the list is a small form with a button. It has no likes, comments, or feed features.
+8. **Photos:** a grid, newest first, with an "Add" tile.
+
+Someone who can't change the animal sees the same information without the buttons. Under "Not logged yet", they see plain text, and metrics that were never recorded say "Not recorded".
+
+The care schedule is added in piece 6, between Today and Weight. "Ask for help" is added in step 2 and is not shown as a disabled button before then.
+
+**On a phone,** everything is in one column in this order: photo and identity, open issues, Today, weight, history, and photos. "Add update" and "Add photo" stay within reach at the bottom of the screen.
+
+## Desktop Layout
+
+| Width | Animal Page | Home |
+| --- | --- | --- |
+| Below 700 pixels | One column | Cards stacked, photo on top |
+| 700 to 1180 pixels | Two columns, with history and photos below | Wide cards |
+| Above 1180 pixels | Three columns | Wide cards with Recent activity |
+
+- **The no-scrolling rule:** on a 1920x1080 screen, open issues, today's results, the last known value of every other metric, and weight with its chart are visible without scrolling. It holds for up to four open issues. More issues are still listed, but may push the rest down. There is one exception, at the smallest size below.
 - A browser's own bars take part of the screen, and Windows often enlarges everything to 125%. The rule is therefore tested with page areas of 1920x900, 1536x730, and 3440x1300.
-- **Very wide screens:** the page uses the full width, up to about 200rem. From about 140rem, photos move to a fourth column, newest first. Columns grow, but lines of text stay short enough to read easily. Forms keep their narrower width.
-- **Tall screens**, such as one turned on its side, show every metric without "More", and a taller chart. This is tested with a page area of 1440x2400, where nothing may overflow or be cut off.
-- "Add update" and "Add photo" are in the page header. Nothing floats over the content.
-- **Home** is a compact table of every animal the person fosters: small photo, name, last weight and change, latest update, and open issues. Animals with other fosters are in a second table. There is no large lead photo.
-- The keyboard and a screen reader follow the columns from left to right: identity, measurements, history, and then photos.
+- **The smallest size is the hardest,** because "More" is gone and all metrics are now included. Below 800 pixels of height, wide screens use tighter spacing, narrower side columns, two issues to a row, and four metrics to a row. Text stays at least 16 pixels. The rule is strict at 1920x900 and 3440x1300.
+- **One exception, at 1536x730 only:** if everything still doesn't fit after the tighter layout, the weight chart may fall below the visible area. Open issues, today's results, the last known values, and the latest weight must still be visible without scrolling.
+- **Very wide screens** keep the same three columns within the 1800 pixel limit. This replaces the earlier full-width rule and the fourth column.
+- **Tall screens**, such as one turned on its side, are tested with a page area of 1440x2400, where nothing may overflow or be cut off.
+- Nothing floats over the content.
+- The keyboard and a screen reader follow the columns from left to right: identity, measurements, and then history and photos.
 
 ## Metrics
 
@@ -250,6 +289,7 @@ Screens 64rem and wider put measurements first. Narrower screens keep the phone 
 | --- | --- |
 | Weight, eating, stool, urine, eyes and nose, energy, temperature | Skin and coat, ears, mouth and gums, belly, vomiting, medication |
 
+- These groups are for the [update form](#entry-form). The Animal Page shows every metric, without "More". A button there opens the form at its metric, even when it is under "More".
 - A note is always shown, below the first group.
 - Choices, labels, and units have built-in values that settings can change.
 - Several choices can be recorded for stool, urine, eyes and nose, skin and coat, ears, mouth and gums, and belly. The choice that says nothing is wrong, such as "Clear" or "None seen", can't be combined with others. Eating, energy, and vomiting take one choice.
@@ -383,7 +423,8 @@ The message and contact are loaded with the form. **If saving fails, the message
 
 | Screen | Behavior |
 | --- | --- |
-| Add animal | Needs only a name or temporary label. Species, birth date, litter, and photo are optional. |
+| Add animal | Needs only a name or temporary label. Species, birth date, litter, and photo are optional. From piece 4d, an Administrator can choose "No one yet" as the foster. |
+| Intake | See [Intake](#intake) |
 | Add update | Photo, metrics, and note on one page |
 | Change care status | Status, date, and optional note. "Adopted" also offers the optional adoption fields. |
 | Past animals | Full record, without a care schedule or reminders |
@@ -400,11 +441,42 @@ A small service worker stores only the application's own files, such as styles a
 ## Accessibility and Appearance
 
 - Target WCAG 2.2 level AA.
-- Light and dark modes follow the device, with a choice to override.
+- Light and dark modes follow the device. The account menu has a choice to override.
 - Due, overdue, and urgent use words and icons, not color alone.
-- Buttons are large enough to use with one hand. Everything works with a keyboard and screen reader.
+- Buttons are at least 44 pixels high and large enough to use with one hand. Everything works with a keyboard and screen reader.
 - Text can be enlarged without losing content, and motion respects the device's setting.
 - The foster can add a short description to a photo. Otherwise, the animal's name and date are used.
+
+**Colors**
+
+| Use | Light | Dark |
+| --- | --- | --- |
+| Background | `#eef1f6` | `#121a2d` |
+| Surface | `#ffffff` | `#1c2740` |
+| Text | `#1b2745` | `#edf1fa` |
+| Soft text | `#56617c` | `#aab6d1` |
+| Thin lines | `#d5dbe7` | `#32405f` |
+| Control borders | `#73809d` | `#7686aa` |
+| Main action | `#22386b` | `#a9c0f5` |
+| Text on main action | `#ffffff` | `#101a33` |
+| Health issue text | `#8c2f5b` | `#f3a3c6` |
+| Health issue background | `#fae9f1` | `#43233a` |
+| Reassuring text | `#1f6b4d` | `#8fd6b4` |
+| Reassuring background | `#e2f3ea` | `#1c3d37` |
+| Filled in by the assistant (piece 4d) | `#e3ebfb` | `#2b3b64` |
+| Top bar | `#22386b` | `#0d1424` |
+| Soft text on top bar | `#c5d0ea` | `#c5d0ea` |
+
+By calculation, text in these pairs has a contrast of at least 5 to 1, and control borders have at least 3 to 1. Both meet the target.
+
+- **Plum is only for health issues.** An urgent choice keeps its icon and words.
+- **Green is only for a recorded choice that is clearly ordinary:** Ate well; Playful; Normal; eyes and nose Clear; stool Firm; Usual amount; Looks healthy; ears Clean; gums Pink; belly Soft; vomiting None. Every other result, including weight, temperature, and medication, uses the plain surface. An ordinary choice recorded together with another one is also plain, and so is a choice that the organization marked urgent or added itself.
+- The ordinary choices are marked once, in the metric definitions. Green describes what was recorded. It is not a judgment that the animal is well, and the words always show.
+
+**Type and shape**
+
+- Headings use Bricolage Grotesque, and text uses Atkinson Hyperlegible Next. The application serves both itself, with their license notices. Fonts are never loaded from another site. The device's own fonts are the fallback.
+- Cards have 14 pixel corners. Buttons and fields have 8 pixel corners. Borders are thin, and cards have no shadows.
 
 ---
 
@@ -426,6 +498,9 @@ erDiagram
     PERSON ||--o{ SESSION : has
     PERSON ||--o{ CHANGE_EVENT : makes
     PERSON ||--o{ FOSTER_ASSIGNMENT : fosters
+    PERSON ||--o{ INTAKE_REPORT : records
+    INTAKE_REPORT ||--|{ INTAKE_ANIMAL : lists
+    ANIMAL ||--o| INTAKE_ANIMAL : "may come from"
     ANIMAL ||--o{ FOSTER_ASSIGNMENT : "is assigned by"
     ANIMAL ||--|| FOSTER_PROFILE : has
     LITTER |o--o{ FOSTER_PROFILE : groups
@@ -470,6 +545,29 @@ erDiagram
         uuid litter_id FK "optional"
         text personal_line "optional"
         uuid pinned_photo_id FK "optional"
+    }
+    FOSTER_ASSIGNMENT {
+        uuid id PK
+        uuid animal_id FK
+        uuid person_id FK
+        timestamptz started_at
+        timestamptz ended_at "optional"
+    }
+    INTAKE_REPORT {
+        uuid id PK
+        uuid recorded_by FK
+        uuid request_key UK
+        timestamptz recorded_at
+        text found_where "optional"
+        text found_when "optional, in their words"
+        date found_on "optional"
+        text notes "optional"
+        text description "optional"
+    }
+    INTAKE_ANIMAL {
+        uuid animal_id PK
+        uuid intake_id FK
+        integer position
     }
     CARE_STATUS {
         uuid id PK
@@ -550,6 +648,7 @@ erDiagram
 
 - `platform` holds person, role, sign-in identity, session, animal, document, document version, and change event. `foster_care` holds the rest.
 - Entities without listed fields have only the keys and dates that their names suggest.
+- `INTAKE_REPORT` and `INTAKE_ANIMAL` are added in piece 4d.
 - "Care update" is the glossary's Update. The longer name avoids a reserved SQL word.
 
 **References:** [ADR-006](../adr/006-platform-owned-business-information.md), [ADR-007](../adr/007-platform-animal-identity.md), [ADR-008](../adr/008-platform-people-and-roles.md)
@@ -565,7 +664,8 @@ erDiagram
 - **A moved update** is saved again under the right animal, and its photos are attached there. The first copy stays, hidden and linked to the new one, so nothing is deleted. Charts, schedules, and latest values use only the new one.
 - **A health issue** belongs to one animal. The database refuses a link between an issue and another animal's update. Photos belong to updates, never directly to an issue, so there is one way to store them.
 - **Version numbers** are kept on every record that can be edited, so a save based on an older copy is refused.
-- **Assignment** has start and end dates. An animal has at most one current foster.
+- **Assignment** has start and end dates. An animal has at most one current foster, and from piece 4d it can have none. Earlier assignments are kept.
+- **An intake report** keeps who recorded it and when, and what was reported about the whole intake. Animal details are kept only on the animals and their first updates. An animal comes from at most one report. The request key means that a repeated save adds nothing and opens the saved report.
 - **Adoption details** are in their own table so that ordinary animal queries cannot return them by accident.
 - **The database enforces** what it can: valid statuses, one current assignment, one pinned photo, and no repeated saves of the same form.
 
@@ -578,6 +678,7 @@ Every server action checks permission in the Foster Care services. Hiding a butt
 | Action | Animal's foster | Another foster | Health Director | Administrator |
 | --- | --- | --- | --- | --- |
 | View any animal's record and photos | Yes | Yes | Yes | Yes |
+| View intake reports | Yes | Yes | Yes | Yes |
 | View adoption details about people | Yes | No | No | Yes |
 | Change adoption details | Yes | No | No | Yes |
 | Add or correct updates and photos | Yes | No | Yes | Yes |
@@ -587,9 +688,12 @@ Every server action checks permission in the Foster Care services. Hiding a butt
 | Add or change foster reminders | Yes | No | No | No |
 | Adjust a rescue rule for one animal ([later](#rule-adjustments)) | No | No | Yes | Yes |
 | Change rescue rules | No | No | No | In settings |
-| Manage people, roles, and assignments | No | No | No | Yes |
+| Assign a foster, or move an animal to a different one | No | No | No | Yes |
+| Manage people and roles | No | No | No | Yes |
 
 - Any foster can add an animal and becomes its assigned foster. An Administrator can also add one and assign it.
+- **Intake (piece 4d):** fosters and Administrators can add an intake and use the assistant. The Health Director can only if they also hold one of those roles. Only an Administrator can choose who fosters the animals.
+- **An animal without a foster** can be viewed by everyone signed in and changed only by the Health Director or an Administrator. Only an Administrator can see or change its adoption details.
 - A person can hold several roles and receives the permissions of each.
 - Someone with a linked sign-in but no role can view records only. Someone added to a Request by name and email has no sign-in, so has no access.
 - The Health Director can record the "Adopted" status, but the form does not show or accept the adoption fields.
@@ -674,10 +778,9 @@ A photo is visible to every signed-in user. The adoption screen reminds the fost
 "Adjust photo" lets a foster turn a photo in quarter turns, then move and zoom it inside a square. It is offered when a photo is chosen and later on any saved photo. It works by mouse, touch, or keyboard, and "Reset" returns to the whole photo.
 
 - **No file changes.** The turn and the chosen area are saved as numbers beside the photo, so they can be redone at any time. Display versions stay the same and still contain no location data.
-- **The chosen area is always shown whole,** whatever the shape of the place. Room that is left over shows more of the photo, then a soft, blurred backdrop.
-- **Nothing is cropped automatically.** Until a foster chooses an area, the whole photo is the chosen area.
-- On Home, the lead animal's name is below its photo, so it never covers the animal.
-- Opening a photo shows all of it, turned as chosen.
+- **The photo fills its frame,** with no bars or blurred sides, on Home, on the Animal Page, and in photo tiles. This changes in piece 4c. The chosen area is centered in the frame. Where the frame has another shape, it shows more of the photo around the area, and trims the area only if the photo has no more to show.
+- Until a foster chooses an area, the frame shows the middle of the photo, so its edges may be trimmed. "Adjust photo" changes what is shown.
+- Opening a photo always shows all of it, turned as chosen.
 - Each adjustment is recorded in the change history.
 
 The photo is placed with SVG attributes because the security policy does not allow styles written into a page. No extra package is used. The browser loads all of an animal's photos at once instead of as they are scrolled into view, so review this if a photo history becomes long.
@@ -692,6 +795,165 @@ Many iPhones save photos as HEIC, which the standard `sharp` package cannot read
 - An animal's display photo is never one that cannot be shown.
 
 A decoder could be added later. See [Reading HEIC](#reading-heic).
+
+---
+
+# Intake
+
+**Status:** Approved on 2027-01-01 as piece 4d, to be built after the redesign. The decisions behind it are in [ADR-012](../adr/012-intake-in-the-platform.md).
+
+An intake records where and when animals were found and what each one was like. Saving it creates the animals.
+
+## Intake Screens
+
+**New intake.** "Describe what you found" is on the left, and the report is on the right. On a phone, the description comes first.
+
+| Part | Fields |
+| --- | --- |
+| Report | Where, when in the person's own words, an optional exact date, and general notes |
+| Each animal | Name, species, age, sex, breed, color or markings, condition, behavior, notes, and photos |
+| Foster | "Who will foster them?", only for an Administrator |
+
+- **Who added it** is the signed-in person, taken from their account. It is shown on the report and can't be typed or changed.
+- **No details about anyone else.** There are no fields for another person's name or contact details. Beside the description and the other text fields, the form says: "Please don't include another person's name, phone number, email, or home address."
+- **Nothing is required except one animal.** An animal with every field blank can be saved and gets a label.
+- Animals can be added and removed, up to 20 in one report. Adding and removing also work without scripts.
+- Photos use the existing picker and [photo handling](#photo-handling). They are sent after the report is saved, one at a time, so a failed photo never loses the report. Without scripts, photos are added later from the animals' pages.
+- A foster doesn't see the foster choice. The server ignores it if it is sent.
+- After saving, the report's page opens and links to the new animals. It names any photo that must be added again.
+
+**Past intakes.** A list, newest first, and a page for each report with links to its animals. Any signed-in person can view them, like animal records. The Intake link in the top bar is only for people who may add one, so an animal's first history entry also links to its report.
+
+**A saved report can't be edited in this piece.** It shows what was reported at the time. Corrections are made on the animals' pages, where the earlier version is kept.
+
+## From Form to Animal
+
+Everything is saved in one transaction: the report, its animals, their assignments, and the change history. If any part fails, nothing is saved and the form keeps its contents.
+
+| On the form | Where it goes |
+| --- | --- |
+| Name, species, sex, color or markings | The animal record |
+| Age with a clear amount, such as "about 8 weeks" | An estimated birth date, counted back from the exact date found if there is one, or otherwise from today |
+| Any other age, such as "young" or "6 to 8 weeks" | The note on the animal's first update, in the person's words |
+| Breed, condition, behavior, notes | The same note, each with its label, otherwise unchanged |
+| Where, when, exact date, general notes, description | The intake report only. They are not copied to the animals. |
+
+- **First update.** It is dated when the report was saved, because "this morning" is not an exact time. Its link to the report shows when the animals were found. If nothing belongs in the note, no update is added.
+- **One amount only.** A whole number in digits, or a word from one to twelve, with days, weeks, months, or years. Anything else is kept as words, never guessed.
+- **Names.** A blank name is filled in with a label made from the markings and the kind of animal, such as "Orange kitten". The person can change it. "Kitten" and "puppy" are used only if the person or the draft used that word, or the age is under 6 months. Otherwise the species is used, or "Animal" if it is unknown.
+- **Repeated labels** in one report are numbered, such as "Orange kitten 1" and "Orange kitten 2". A name that a person typed is never numbered.
+- **Limits** keep the note within its existing 2,000 characters: 60 for age and breed, 500 each for condition and behavior, and 700 for an animal's notes. Names and markings keep their current limits. "Where" and "when" allow 200 characters, and general notes allow 2,000.
+
+## Assigning a Foster
+
+`foster_assignment` is used as it is. An animal has no more than one current foster, and now it can have none.
+
+- **Saving an intake:** for a foster, the animals are assigned to that foster. An Administrator chooses "No one yet", which is already selected, themselves if they are a foster, or another foster. Someone who holds both roles gets the Administrator's choice. With "No one yet", no assignment is added.
+- **Add animal** also gets "No one yet" for Administrators.
+- **Needs a foster:** an Administrator sees animals without a foster first on Home, each with an "Assign" button. Everyone else sees them in the compact table, marked "No foster yet".
+- **Assign or change foster** is on the Animal Page, only for Administrators. The list holds active people with the foster role.
+
+**Moving an animal to a different foster** ends the current assignment and adds the new one, in one transaction that holds the animal's record.
+
+- The form remembers which assignment it was opened with. If another Administrator changed it since, nothing is saved and the person is told.
+- Choosing the same foster changes nothing.
+- The new foster takes over editing at once, and the earlier foster can only view.
+- Earlier assignments are kept. The change history records who made the change, the earlier foster, and the new one.
+- Going back to "no foster" is not included.
+
+**Database access.** The application's account can read and add assignments but can't end one. Moving an animal needs one new grant: permission to update `ended_at`, and nothing else, on that table. Assigning an animal that has no foster needs no new access.
+
+**Existing code.** Latest foster, Home, the Animal Page, and permissions already accept an animal without one, because the foster is looked up and may be blank. Adding an animal is the one place that always creates an assignment. Every place is still checked when this is built.
+
+Care status is separate. An animal that moves to another foster here is still in care. How this fits the "Transferred to another foster" status is decided in piece 5.
+
+## The Assistant
+
+The assistant is one helper that turns a description into a draft of the form. It is not a general chatbot. **The form works fully without it.**
+
+**Diagram status:** Draft. **Question answered:** How does a description become a saved intake? **Audience:** developers and architects.
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant App as Foster Care application
+    participant Flow as Intake assistant workflow, n8n
+    participant Model as Local model
+    participant Data as Platform database
+
+    opt Assistant is available
+        Person->>App: Describes what they found
+        App->>App: Checks session, permission, and limits
+        App->>Flow: Description and numbered animals
+        Flow->>Model: Instructions and description
+        Model-->>Flow: Draft
+        Flow-->>App: Draft only
+        App->>App: Checks the draft's structure
+        App-->>Person: Fills empty fields and may ask one question
+    end
+    Person->>Person: Checks and corrects the form
+    Person->>App: Saves
+    App->>App: Checks permission again
+    App->>Data: Report, animals, and assignments in one transaction
+    App-->>Person: New animals
+```
+
+**Notes:** the assistant has no path to the database. **References:** [ADR-012](../adr/012-intake-in-the-platform.md), [Permissions](#permissions)
+
+**Connection**
+
+- The browser calls only the application. The application checks the session and permission, then calls one n8n workflow over the private network. The workflow calls the local model. No description leaves the platform's own servers.
+- The workflow requires a secret in a request header. Its address and secret come from the application's environment, as `INTAKE_ASSISTANT_URL` and `INTAKE_ASSISTANT_SECRET`. They are never sent to the browser.
+- **If either is missing, the description panel is hidden** and the form takes its place. A missing value never stops the application from starting.
+- The workflow returns a draft. It saves nothing, calls no other workflow, and is set not to keep execution data for successful or failed runs.
+
+**What is sent.** Everything the person has written for this report, and the numbered animals already on the form with their current values. It doesn't include the person's name or any other record.
+
+**What comes back.** Only this structure:
+
+| Part | Contents |
+| --- | --- |
+| Report | Where, when, exact date, and general notes |
+| Animals, up to 20 | The number of an animal on the form, or none for a new one, and the animal fields except name and photos |
+
+- **The model must not guess.** Anything not stated stays empty. Sex is not inferred from appearance, and a coat pattern such as tabby or calico is a marking, not a breed.
+- The application checks the whole answer. An unknown field, a value of the wrong kind, or text that is too long makes the draft unusable. It is then ignored as a whole, and the form stays as it was.
+- The species comes back in the person's word, such as "kitten". The application matches it to its own list.
+- The description is treated as information, not instructions. Whatever it says, the most it can do is fill in fields that a person then checks.
+
+**The reply is written by the application, not the model.** It says how many animals were filled in and asks about at most one missing item, in this order: species, age, condition. It asks about each item only once for a report, because "I don't know" is a fine answer.
+
+**Protecting the person's work**
+
+- A draft fills only fields that are empty or still hold an unchanged value from an earlier draft. **It never replaces a field that the person typed, changed, or cleared**, including while the answer was on its way.
+- A draft never removes an animal. One that the person removed is not added again, because animal numbers are not reused.
+- Filled-in fields are shaded, and a line of text explains the shading. A screen reader announces it. The shading goes away when the person changes the field.
+- Saving is always a separate step by the person. This is the reporter's review that [ADR-004](../adr/004-observation-first-business-model.md) requires.
+
+**Limits**
+
+| Limit | Proposed value |
+| --- | --- |
+| Description, all messages together | 4,000 characters |
+| Waiting for an answer | 60 seconds. The person can keep filling in the form meanwhile. |
+| Requests | One at a time for each person, and 20 in 10 minutes |
+| Size of an answer | 64 KB |
+
+| Situation | What the person sees |
+| --- | --- |
+| Slow | "This is taking a while. You can fill in the form yourself." |
+| Failed, unreachable, or unusable answer | "I couldn't fill in the form this time. Your description is still here. Try again, or fill it in yourself." |
+| Too many requests | "Please wait a few minutes, or fill in the form yourself." |
+| Too long | The limit, before anything is sent |
+
+- Logs hold the outcome and how long it took, never the description, the draft, or the secret.
+- The description is saved with the report and everyone who is signed in can read it. The form says so. Text that was typed but not sent to the assistant is saved too.
+
+## Going Back from Intake
+
+The [usual rules](#build-and-deployment) apply. The migration only adds two tables and one grant, so the redesign version still starts afterward. It shows animals without a foster in the table of animals with other fosters. Intake reports stay in the database but have no page until the newer version returns. To turn off only the assistant, remove its address or secret and restart.
+
+Nothing in the earlier spreadsheet, chat page, or form is imported, because it was test data. They are retired after Intake works, as a separate approved step.
 
 ---
 
@@ -799,6 +1061,7 @@ Every change to a record is saved with who made it, when, what changed, and the 
 - Correcting an update keeps the earlier version. An "Edited" label opens it.
 - Moving an update is recorded for both animals, with who moved it and when. Its earlier versions stay with it.
 - Removing an update hides it and records who removed it. It can be restored.
+- Adding an intake is recorded for the report and for each animal. Assigning or changing a foster is recorded with the earlier and new foster.
 - Every change to a health issue is recorded, including its status, its links, and its removal. Its earlier versions can be opened.
 - Care schedules and charts use the corrected values.
 - Changes to adoption details have the same visibility as the details themselves. Others do not see them in the history.
@@ -817,6 +1080,8 @@ This is the first use of the planned Audit Service. It is a shared module that l
 | Another website submits a form | SvelteKit's origin check stays on, and `ORIGIN` is set to the public address |
 | A harmful photo | Content checks, limits, separate processing, and generated file names |
 | Harmful text in a note | Shown only as text, never as HTML, with a Content Security Policy |
+| An intake description that tries to instruct the assistant | The assistant can only return a draft. The application checks its structure, and a person checks and saves it. |
+| Misuse of the assistant | The application checks the session and permission, limits requests, and is the only caller that holds the secret |
 | Private information kept by the browser | Private caching, and a service worker that stores only application files |
 | Stolen session | Protected cookie, hashed storage, time limits, and the ability to end sessions |
 | Too many requests | Limits on sign-in and uploads. The client address is trusted only from the known proxy. |
@@ -824,7 +1089,7 @@ This is the first use of the planned Audit Service. It is a shared module that l
 | An exposed database | Private network, and separate accounts for the application and migrations |
 
 - The container runs as an ordinary user with a read-only file system, except for photo storage and temporary files.
-- Logs contain identifiers and outcomes. They do not contain notes, names, contacts, adoption details, tokens, or photos.
+- Logs contain identifiers and outcomes. They do not contain notes, names, contacts, adoption details, intake descriptions, drafts, tokens, or photos.
 - Adoption fields reject text that looks like an email address or phone number and explain why. Automated checks cannot find every address, so the form also states the rule.
 - Server storage should be encrypted, because originals and health notes are private.
 
@@ -861,6 +1126,8 @@ Messages say what happened, whether anything was saved, and what to do next. The
 | Photo too large or unsupported | The limit or accepted types | Keeps the rest of the update |
 | Photo cannot be prepared | "Photo saved, but it can't be shown yet." | Keeps the original and allows a retry |
 | HEIC photo arrives | The same message, with the phone setting that avoids it | Keeps the original |
+| A photo fails after an intake is saved | "Intake saved", with the photo to add again | Keeps the report and animals |
+| The assistant is slow, fails, or returns something unusable | A plain message. The form is unchanged. See [The Assistant](#the-assistant). | Records the outcome without the description |
 | Some litter weights fail | A result for each animal | Keeps the ones that succeeded |
 | Someone else changed the record first | "Not saved. Someone else changed this. Copy anything you need, then reload." Entries stay on screen until then. | Refuses the save, so neither change is lost silently |
 | Not allowed | A plain explanation | Records the attempt without private details |
@@ -881,7 +1148,10 @@ A cleanup job reports photo files that still have no database record after 24 ho
 | Permission tests | Every action in the [permission table](#permissions), for every role and for someone not signed in |
 | Photo tests | Each displayable format, rotation, damaged and oversized files, HEIC files kept without a display version, and proof that no display version contains location data |
 | Browser tests | The main tasks on phone and desktop sizes, in light and dark modes |
-| Layout tests | The [no-scrolling rule](#desktop-layout) at all three sizes, with four open issues and every metric filled in, nothing floating over content, and nothing overflowing on a tall screen |
+| Layout tests | The [no-scrolling rule](#desktop-layout) at all three sizes, where only the weight chart at 1536x730 may be lower, with four open issues and every metric recorded today, and again with every metric last recorded on an earlier day. Nothing floats over content or overflows on a tall screen. |
+| Redesign tests | The account menu by mouse, keyboard, and without scripts; green only for ordinary choices; a page with no weights; and which photo is shown |
+| Intake tests | Each role, a person with both roles, and a person with none; a foster trying to assign someone else; a repeated save; several animals; ages and labels; a failed photo; assigning, moving, and two Administrators at once |
+| Assistant tests | A stand-in for the workflow that gives a good draft, a slow answer, an error, and an answer in the wrong shape, and no address at all. Proof that a draft never replaces a person's words and that descriptions are never logged. |
 | Accessibility | Automated checks, plus keyboard and screen reader use by a person |
 | Start tests | Waiting for a late database, applying new migrations before the first page is served, and refusing to start after a failed one |
 | Foster review | The foster completes real tasks on their own phone |
@@ -920,7 +1190,8 @@ The server builds the image from a commit, through its deployment tool, Komodo. 
 3. The application loads in the first process, so it receives the signal to shut down and can finish what it is doing.
 
 - The start needs no administrator password. It creates no accounts, databases, passwords, or folders, because they already exist. Setting up a new server is a [later backlog item](../../backlog/003-foster-care-first-install.md).
-- Only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik, are entered in the Komodo stack, and reach the application through its environment. Neither value is in this repository or the Docker Compose repository.
+- Piece 4d adds the intake assistant's address and secret to the stack's environment, and lets the application reach the workflow over a private network. This is a separate, approved change in the Docker Compose repository.
+- Until then, only the sign-in client ID and secret come from outside. They come from the application's entry in Authentik, are entered in the Komodo stack, and reach the application through its environment. Neither value is in this repository or the Docker Compose repository.
 - All data and database passwords are in the stack's private folder. The application's container can read only its own password and the migration password. Having the migration password there is the cost of using one container instead of two. The migration account can change tables but can't manage accounts or other databases.
 - The application's file system is read-only, except for photos and temporary files.
 
@@ -961,7 +1232,7 @@ The local database and photos are kept in the operator's private folder, outside
 
 # Build Order
 
-Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Piece 3 followed, and all four are released and running on the server as of 2026-12-31. Piece 4a is built on a branch and not yet tested or deployed. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
+Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Pieces 3 and 4a followed, and all five are released and running on the server as of 2027-01-01. The redesign, 4c, comes next, then Intake, 4d. The letters are only names, so 4b comes after them. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
 
 | Piece | Result |
 | --- | --- |
@@ -970,6 +1241,8 @@ Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both
 | 1b. Deployed foundation | The application is deployed at its own address and backed up, and a restore has succeeded. The local record is moved, and the foster can sign in on a phone. |
 | 3. Updates | Weight, health metrics, notes, history, corrections, moves to the right animal, questions about typing errors, and urgent choices |
 | 4a. Issues, desktop, and chart | Health issues, the desktop layout, and the weight chart with changes over time |
+| 4c. Redesign | The approved look, the top bar and account menu, and the new Home and Animal Page. No database change. |
+| 4d. Intake | Intake reports, animals without a foster, assigning and moving, and the optional assistant |
 | 4b. Litter weigh-in | One screen to weigh a whole litter |
 | 5. Care status | Status changes, past animals, Remembered, and adoption details |
 | 6. Care schedules | Rescue rules, foster reminders, and the growth line |
@@ -1046,15 +1319,28 @@ An approved commit would trigger the same build without an operator starting it.
 | How long are records and original photos kept? | Until the organization sets a policy. Storage is reviewed every three months. |
 | When does the existing Document Service implementation, which supports Observation documents, join the shared module? | They stay separate for now, with the same responsibilities. Decide when a second capability needs the module. |
 
+## Decided on 2027-01-01
+
+| Question | Decision |
+| --- | --- |
+| How does Foster Care look? | The approved mockup replaces the cream and rust look and the earlier desktop layouts. See [Screens](#screens). |
+| Do photos of a health issue become an animal's picture? | Not on their own. They can be pinned, and they are used if there is no other photo. |
+| Where does intake happen? | In Foster Care, using the platform database. See [ADR-012](../adr/012-intake-in-the-platform.md). |
+| Can an animal have no foster? | Yes. An Administrator assigns one later. Going back to no foster is not included. |
+| Whose details does an intake hold? | Only the signed-in person who added it, from their account. There are no fields for anyone else's name or contact details, and the form asks people to leave them out. |
+| What may fall below the visible area on a small desktop screen? | Only the weight chart, and only at 1536x730. See [Desktop Layout](#desktop-layout). |
+| Is the assistant required? | No. It drafts the form, and the form works fully without it. |
+
 ## Still Needed
 
 | Item | From | Needed before |
 | --- | --- | --- |
 | Urgent choices and contacts, confirmed in writing. Until then no choice is marked urgent. | The Health Director and an Administrator | Marking any choice as urgent |
 | A comparison of the stool choices with the organization's foster guide | The foster | Relying on the choices |
+| How moving an animal between fosters relates to the "Transferred to another foster" care status | The owner | Piece 5 |
 | Rescue rules and growth targets, confirmed in writing. Until then there are no rules, not guessed ones. | The Health Director and an Administrator | Piece 6 |
 | A check that the daily windows suit the foster: 05:00 once a day, and 05:00 and 17:00 twice a day | The foster | Piece 6 |
-| A reliable copy of the database: either stop it while its files are copied, or have the operator's tool save a dump first | The operator | Releasing the two-container version, which ends the nightly dump |
+| A reliable copy of the database: either stop it while its files are copied, or have the operator's tool save a dump first | The operator | Anyone other than the first foster relies on Foster Care. It doesn't block a release. |
 | Written steps for a full recovery from a backup, tried once | The operator | Anyone other than the first foster relies on Foster Care |
 | An off-site backup copy | The operator | Anyone other than the first foster relies on Foster Care |
 

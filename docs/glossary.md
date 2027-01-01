@@ -52,7 +52,7 @@ The role that reviews and responds to Health Requests and may update any animal'
 
 ## Administrator
 
-The role that manages people, access, and settings within Foster Care. It is a business role and does not imply the technical responsibilities of a Platform Administrator.
+The role that manages people, access, and settings within Foster Care, and assigns animals to fosters. It is a business role and does not imply the technical responsibilities of a Platform Administrator.
 
 ---
 
@@ -111,13 +111,33 @@ Publishing an Observation Report does not create an Intake or an official animal
 
 ## Foster Care
 
-The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Pieces 1a, 2, 1b, and 3 are released and running on the server as of 2026-12-31 for one foster: sign-in, animals, photos, and updates.
+The Business Capability for keeping a lasting record of each animal in foster care and asking for help when something needs attention. It is the first slice of Foster Management. It is architecturally accepted. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01 for one foster: sign-in, animals, photos, updates, and health issues. Intake is accepted but not built.
 
 ---
 
 ## Animal Page
 
 The page in the Foster Care web experience for tracking one animal. It shows a large photo, followed by weight, health information, care schedule, and history. It is not a social feed.
+
+---
+
+## Intake Report
+
+The platform's stored form of an Observation Report. It records where and when animals were found, who recorded it, and the person's own description, and it links to the platform animal records created with it. It is working information. It is accepted but not built. See [ADR-012](adr/012-intake-in-the-platform.md).
+
+**"Intake" on screen** means adding an Intake Report in Foster Care. It is not Official Animal Intake.
+
+---
+
+## Official Animal Intake
+
+The later human process by which the organization reviews information and creates or updates an official animal record in Pawlytics. In documents about the Observation capability, "Intake" without another word has this meaning. It is not designed or built.
+
+---
+
+## Foster Assignment
+
+Who fosters an animal, and from when. An animal has one current foster or none, and earlier assignments are kept.
 
 ---
 

@@ -118,7 +118,8 @@ Capture Field Observation, Review Observation Report, and Publish Observation Re
 - Observation publication does not create an Intake.
 - Observation publication does not create an official Pawlytics animal record.
 - A later organizational review determines whether an Observation proceeds toward Intake.
-- Do not invent the future Observation-to-Intake design before its architecture is accepted.
+- Do not invent the future design for official records before its architecture is accepted.
+- "Intake" in Foster Care is different and is accepted in ADR-012. It saves an Intake Report and creates platform animal records, never official ones.
 
 ## Implementation State
 
