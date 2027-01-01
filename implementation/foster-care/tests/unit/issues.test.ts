@@ -14,7 +14,7 @@ import {
 	setIssueStatus
 } from '../../src/lib/server/foster-care/issues.ts';
 import { NotAllowedError } from '../../src/lib/server/foster-care/permissions.ts';
-import { addPhoto } from '../../src/lib/server/foster-care/photos.ts';
+import { addPhoto, changePhoto } from '../../src/lib/server/foster-care/photos.ts';
 import { ChangedElsewhereError, InputError, NotFoundError } from '../../src/lib/server/foster-care/problems.ts';
 import {
 	addUpdate,
@@ -273,4 +273,40 @@ test('only the right people can change issues, and everyone signed in can see th
 	const other = await care.person('foster');
 	await expect(setIssueStatus(resources, other, await care.animal(other), id, 'resolved')).rejects.toBeInstanceOf(NotFoundError);
 	await expect(resources.database.query('DELETE FROM foster_care.health_issue')).rejects.toMatchObject({ code: '42501' });
+});
+
+test('a photo of a health issue is the display photo only when it is pinned or there is no other', async () => {
+	const foster = await care.person('foster');
+	const animal = await care.animal(foster);
+	const photo = async (taken: string, updateId?: string) => {
+		const { id } = await addPhoto(resources, foster, animal, { file: asFile(await phonePhoto('jpeg')), caption: '', taken, requestKey: randomUUID(), updateId });
+		await resources.preparation.wake();
+		return id;
+	};
+	const shown = async () => (await getHome(resources, foster)).animals.find((card) => card.id === animal)?.photo?.id;
+	const issue = await add(foster, animal);
+	const checkIn = await record(foster, animal, { note: ['Healing'], issue: [issue] });
+	const injury = await photo('', checkIn);
+	expect(await shown()).toBe(injury);
+	const older = await photo('2026-01-01T10:00');
+	expect(await shown()).toBe(older);
+
+	// A resolved issue still counts, and a removed one doesn't.
+	await setIssueStatus(resources, foster, animal, issue, 'resolved');
+	expect(await shown()).toBe(older);
+	await removeOrRestoreIssue(resources, foster, animal, issue, 'remove');
+	expect(await shown()).toBe(injury);
+	await removeOrRestoreIssue(resources, foster, animal, issue, 'restore');
+	expect(await shown()).toBe(older);
+
+	await changePhoto(resources, foster, animal, injury, 'pin');
+	expect(await shown()).toBe(injury);
+	await changePhoto(resources, foster, animal, injury, 'unpin');
+
+	// Linking later has the same effect, and nothing else changes.
+	const plain = await record(foster, animal, { note: ['Playing'] });
+	const newest = await photo('', plain);
+	expect(await shown()).toBe(newest);
+	await linkUpdates(resources, foster, animal, issue, [plain], [plain]);
+	expect(await shown()).toBe(older);
 });

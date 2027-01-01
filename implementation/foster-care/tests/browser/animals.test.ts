@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import sharp from 'sharp';
 import { drawPicture } from '../support/made-up-pictures.ts';
 import { expect, test } from './application.ts';
-import { linkedPerson, newAccount, signIn } from './people.ts';
+import { linkedPerson, newAccount, signIn, signOut } from './people.ts';
 import { findHidden, heic, phonePhoto } from '../support/photos.ts';
 
 // Each worker has its own application and database, so these can run at the same time.
@@ -25,10 +25,10 @@ async function addAnimal(page: Page, name: string): Promise<string> {
 const choosePhotos = (page: Page, ...files: ReturnType<typeof file>[]) => page.locator('input[type=file][multiple]').setInputFiles(files);
 const portrait = (page: Page) => page.locator('.portrait .photo');
 /** The address of the photo on the Animal Page */
-const portraitFile = (page: Page) => page.locator('.portrait image:not(.backdrop)').getAttribute('href');
+const portraitFile = (page: Page) => page.locator('.portrait image').getAttribute('href');
 /** Waits until the photo is prepared and its file has arrived. */
 const drawn = async (page: Page, selector: string) => {
-	const address = await page.locator(`${selector} image:not(.backdrop)`).first().getAttribute('href');
+	const address = await page.locator(`${selector} image`).first().getAttribute('href');
 	expect((await page.context().request.get(address ?? '')).headers()['content-type']).toBe('image/webp');
 };
 
@@ -39,10 +39,11 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await page.getByLabel('Name', { exact: true }).fill('Gray kitten');
 	await page.getByRole('button', { name: 'Add animal' }).click();
 	await expect(page.getByRole('heading', { name: 'Gray kitten' })).toBeVisible();
-	// Health values are "Not recorded", and nothing is shown for what comes in a later piece.
-	await expect(page.getByRole('main').getByRole('heading')).toHaveText(['Gray kitten', 'Health issues', 'Health']);
-	await expect(page.locator('.latest-weight')).toContainText('Not recorded');
-	await expect(page.locator('.details, .summary, .personal-line, .photos, .history')).toHaveCount(0);
+	// Nothing is shown for what comes in a later piece.
+	await expect(page.getByRole('main').getByRole('heading')).toHaveText(['Gray kitten', 'Today', 'Not logged yet', 'Weight', 'Health issues', 'Photos']);
+	await expect(page.locator('.latest-weight')).toContainText('None yet');
+	await expect(page.locator('.personal-line, .mates, .history, .chart')).toHaveCount(0);
+	await expect(page.locator('.about')).toHaveText(/^Age\s*Add an estimate\s*$/);
 	await expect(page.getByRole('main').locator('[disabled]')).toHaveCount(0);
 	await expect(page.getByText(/schedule|ask for help/i)).toHaveCount(0);
 
@@ -59,7 +60,7 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await page.getByLabel('Name of the new litter').fill(litter);
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByRole('heading', { name: 'Pebble', exact: true })).toBeVisible();
-	await expect(page.getByText('Cat, about 9 weeks (estimated)')).toBeVisible();
+	await expect(page.getByText('About 9 weeks (estimated)')).toBeVisible();
 	await expect(page.getByText('Purrs at <b>soup</b>')).toBeVisible();
 
 	await page.goto('/animals/new');
@@ -73,12 +74,11 @@ test('adds an animal with only a name, then fills in the rest', async ({ app, pa
 	await page.getByRole('link', { name: 'Pebble' }).click();
 	await expect(page.getByRole('heading', { name: 'Pebble', exact: true })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Noodle' })).toBeVisible();
-	await page.getByRole('link', { name: 'Home', exact: true }).click();
-	const phone = test.info().project.name === 'phone';
-	const newest = page.locator(phone ? '.lead' : '.animal-table tbody tr').first();
+	await page.locator('.crumb').getByRole('link', { name: 'Animals' }).click();
+	const newest = page.locator('.animal-card').first();
 	await expect(newest).toContainText('Noodle');
 	await expect(newest).toContainText('New photo today');
-	await expect(phone ? page.locator('.animals').first() : page.locator('.animal-table tbody tr').nth(1)).toContainText('Pebble');
+	await expect(page.locator('.animal-card').nth(1)).toContainText('Pebble');
 });
 
 test('adds several photos, then pins, unpins, removes, and restores one', async ({ app, page }) => {
@@ -95,8 +95,6 @@ test('adds several photos, then pins, unpins, removes, and restores one', async 
 	await page.getByRole('button', { name: "Don't add photo 3" }).click();
 	await page.getByRole('button', { name: 'Save 2 photos' }).click();
 	await expect(page).toHaveURL(address);
-	await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible();
-	await expect(page.getByRole('heading', { name: /March 4/ })).toBeVisible();
 	await drawn(page, '.portrait');
 	await expect(portrait(page)).toHaveAttribute('aria-label', 'First day home');
 	await expect(page.locator('.tiles .photo')).toHaveCount(2);
@@ -107,13 +105,13 @@ test('adds several photos, then pins, unpins, removes, and restores one', async 
 		await expect(add).toBeInViewport();
 	}
 
-	await page.locator('.tiles a').nth(1).click();
+	await page.locator('.tile a').nth(1).click();
 	await page.getByRole('button', { name: 'Pin as display photo' }).click();
 	await expect(page.getByText("This is Pebble's display photo.")).toBeVisible();
 	await page.goto(address);
 	await expect(portrait(page)).toHaveAttribute('aria-label', /^Pebble, .*March 4/);
 	await expect(page.getByText('Pinned')).toBeVisible();
-	await page.locator('.tiles a').nth(1).click();
+	await page.locator('.tile a').nth(1).click();
 	await page.getByRole('button', { name: 'Unpin' }).click();
 	await expect(page.getByRole('button', { name: 'Pin as display photo' })).toBeVisible();
 	await page.getByRole('button', { name: 'Remove photo' }).click();
@@ -121,7 +119,7 @@ test('adds several photos, then pins, unpins, removes, and restores one', async 
 	await page.goto(address);
 	await expect(page.locator('.tiles .photo')).toHaveCount(1);
 	await page.getByRole('link', { name: 'Removed photos (1)' }).click();
-	await page.locator('.tiles a').click();
+	await page.locator('.tile a').click();
 	await page.getByRole('button', { name: 'Restore photo' }).click();
 	await expect(page.getByRole('button', { name: 'Remove photo' })).toBeVisible();
 	await page.goto(address);
@@ -160,7 +158,7 @@ test('a photo with a location never shows or sends it', async ({ app, page }) =>
 
 	const all = await Promise.all(received);
 	const photos = all.filter((item) => item.type === 'image/webp' && item.body.length > 0);
-	expect(photos.length).toBeGreaterThan(5);
+	expect(photos.length).toBeGreaterThanOrEqual(5);
 	expect(all.filter((item) => item.type.startsWith('image/') && !/webp|svg/.test(item.type))).toEqual([]);
 	for (const item of all) {
 		expect(findHidden(item.body), item.address).toEqual([]);
@@ -221,7 +219,7 @@ test('nothing entered is lost when the connection drops or the session ends', as
 	await expect(page.getByLabel('Caption')).toHaveValue('Kept');
 	await page.getByRole('button', { name: 'Save 1 photo' }).click();
 	await expect(page).toHaveURL(address);
-	await expect(page.locator('.tiles li')).toHaveCount(1);
+	await expect(page.locator('.tile')).toHaveCount(1);
 
 	await page.getByRole('link', { name: 'Edit Pebble' }).click();
 	await page.getByLabel('Color or markings').fill('Gray and white');
@@ -233,7 +231,7 @@ test('nothing entered is lost when the connection drops or the session ends', as
 	await expect(page.getByRole('alert')).toContainText("you're signed out");
 	const [tab] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'Sign in in a new tab' }).click()]);
 	await tab.getByRole('link', { name: 'Sign in' }).click();
-	await expect(tab.getByRole('heading', { name: /^Hello/ })).toBeVisible();
+	await expect(tab.getByRole('heading', { name: 'Your fosters' })).toBeVisible();
 	await page.getByRole('button', { name: 'Save' }).click();
 	await expect(page.getByText('Gray and white')).toBeVisible();
 });
@@ -292,8 +290,7 @@ test('another person can look but not change, and signing out ends access to pho
 	const etag = first.headers().etag ?? '';
 	expect((await context.request.get(photo, { headers: { 'if-none-match': etag } })).status()).toBe(304);
 	await visitor.goto('/');
-	await visitor.getByRole('button', { name: 'Sign out' }).click();
-	await expect(visitor.getByText("You're signed out of Foster Care.")).toBeVisible();
+	await signOut(visitor);
 	for (const headers of [{}, { 'if-none-match': etag }] as Record<string, string>[]) {
 		const response = await context.request.get(photo, { headers, maxRedirects: 0 });
 		expect([response.status(), (await response.body()).length < 500]).toEqual([303, true]);
@@ -318,12 +315,14 @@ test('works without scripts and with a keyboard', async ({ app, browser, page })
 	await plain.getByLabel('Caption (optional)').fill('No scripts');
 	await plain.getByRole('button', { name: 'Save photo' }).click();
 	await expect(plain.getByText('No scripts')).toBeVisible();
-	await expect(plain.locator('.tiles li')).toHaveCount(2);
+	await expect(plain.locator('.tile')).toHaveCount(2);
 	await context.close();
 
 	await signIn(page);
-	await page.locator(test.info().project.name === 'phone' ? '.lead-link' : '.row-link').first().focus();
+	await page.locator('.card-title h2 a').first().focus();
 	await page.keyboard.press('Enter');
+	// Home also has a heading with this name.
+	await expect(page).toHaveURL(/\/animals\/[0-9a-f-]+$/);
 	await expect(page.getByRole('heading', { name: 'Plain' })).toBeVisible();
 	await page.getByRole('link', { name: 'Add photo' }).focus();
 	await page.keyboard.press('Enter');

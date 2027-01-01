@@ -3,12 +3,13 @@
 	import Icon from './Icon.svelte';
 	import Photo from './Photo.svelte';
 
-	let { animalId, photos }: { animalId: string; photos: PhotoTile[] } = $props();
+	/** `add` ends the list with a place to add a photo. */
+	let { animalId, photos, add = false }: { animalId: string; photos: PhotoTile[]; add?: boolean } = $props();
 </script>
 
 <ul class="tiles">
 	{#each photos as item (item.id)}
-		<li>
+		<li class="tile">
 			<a href="/animals/{animalId}/photos/{item.id}">
 				{#if item.photo}
 					<Photo photo={item.photo} shape={1} pixels={520} described={!item.caption} />
@@ -22,4 +23,5 @@
 			</a>
 		</li>
 	{/each}
+	{#if add}<li><a class="add-tile" href="/animals/{animalId}/photos/add"><Icon name="plus" />Add<span class="hidden"> a photo</span></a></li>{/if}
 </ul>

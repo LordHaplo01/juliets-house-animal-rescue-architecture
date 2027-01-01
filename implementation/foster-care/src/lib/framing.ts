@@ -1,7 +1,8 @@
 /**
  * How a photo is turned and which part of it matters. The photo itself never changes.
- * Every place that shows a photo shows all of the chosen area, whatever its shape. Room
- * that is left over is filled with more of the photo, then with a soft backdrop.
+ * The photo always fills its frame, with the chosen area in the middle. A frame with
+ * another shape shows more of the photo around the area. The area is trimmed only where
+ * the photo has no more to show.
  */
 export interface Framing {
 	/** Quarter turns to the right */
@@ -23,7 +24,7 @@ export interface Box extends Dimensions {
 	y: number;
 }
 
-/** Until someone chooses, nothing is cut off. */
+/** Until someone chooses, a frame shows the middle of the photo. */
 export const wholePhoto: Framing = { turns: 0, x: 0, y: 0, width: 1, height: 1 };
 
 export const closest = 5;
@@ -38,11 +39,15 @@ export const turnedSize = ({ width, height }: Dimensions, turns: number): Dimens
 const place = (start: number, length: number, window: number, side: number) =>
 	window >= side ? (side - window) / 2 : clamp(start + length / 2 - window / 2, 0, side - window);
 
-/** The part of the turned photo to show in a shape (width divided by height). It always holds the whole chosen area. */
-export function visibleBox(framing: Framing, photo: Dimensions, shape: number): Box {
+/**
+ * The part of the turned photo to show in a shape (width divided by height). It never
+ * reaches past the photo, except while adjusting, where all of the chosen area is shown.
+ */
+export function visibleBox(framing: Framing, photo: Dimensions, shape: number, adjusting = false): Box {
 	const side = turnedSize(photo, framing.turns);
 	const area = { width: framing.width * side.width, height: framing.height * side.height };
-	const width = Math.max(area.width, area.height * shape);
+	const wanted = Math.max(area.width, area.height * shape);
+	const width = adjusting ? wanted : Math.min(wanted, side.width, side.height * shape);
 	const height = width / shape;
 	return {
 		x: place(framing.x * side.width, area.width, width, side.width),

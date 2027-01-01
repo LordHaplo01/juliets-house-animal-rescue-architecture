@@ -84,7 +84,7 @@
 
 <dialog class="adjuster" bind:this={dialog} onclose={close} aria-labelledby="adjust">
 	<h2 id="adjust">Adjust photo</h2>
-	<p class="soft">Drag to move, and zoom until you like it. All of this square is always shown.</p>
+	<p class="soft">Drag to move, and zoom until you like it. Photos fill their frame, so edges may be trimmed, as shown below.</p>
 	<div
 		class="stage"
 		role="presentation"
@@ -95,7 +95,7 @@
 		onpointercancel={up}
 		onwheel={wheel}
 	>
-		<FramedPhoto {files} framing={chosen} shape={1} pixels={1600} alt="The photo you are adjusting" />
+		<FramedPhoto {files} framing={chosen} shape="adjusting" pixels={1600} alt="The photo you are adjusting" />
 	</div>
 
 	<label class="zoom">
@@ -119,8 +119,8 @@
 
 	<div class="examples">
 		<p class="soft">On Home</p>
-		<FramedPhoto {files} framing={chosen} shape={2} pixels={400} alt="" />
-		<FramedPhoto {files} framing={chosen} shape={0.87} pixels={200} alt="" />
+		<FramedPhoto {files} framing={chosen} shape={0.9} pixels={200} alt="" />
+		<FramedPhoto {files} framing={chosen} shape={1.6} pixels={400} alt="" />
 	</div>
 
 	{#if failure}<NotSaved {...failure} />{/if}

@@ -62,7 +62,7 @@ const zoom = (page: Page) => dialog(page).getByLabel('Zoom');
 const press = async (page: Page, name: string, times = 1) => {
 	for (let count = 0; count < times; count++) await dialog(page).getByRole('button', { name, exact: true }).press('Enter');
 };
-const lead = (page: Page) => page.locator('.lead .photo:visible');
+const lead = (page: Page) => page.locator('.card-photo .photo:visible');
 
 test('the chosen area is shown everywhere, whole, and can be adjusted again', async ({ app, page }) => {
 	test.setTimeout(90_000);
@@ -115,7 +115,7 @@ test('the chosen area is shown everywhere, whole, and can be adjusted again', as
 	};
 	const before = files();
 	await page.goto(address);
-	await page.locator('.tiles a').click();
+	await page.locator('.tile a').click();
 	const photo = page.locator('.viewer .photo');
 	await wholeHead(photo, 'whole photo');
 	await page.getByRole('button', { name: 'Adjust photo' }).click();
@@ -135,7 +135,7 @@ test('the chosen area is shown everywhere, whole, and can be adjusted again', as
 	await wholeHead(page.locator('.tiles .photo'), 'photo history, turned');
 
 	// Nothing is lost if saving fails, and "Reset" goes back to the start.
-	await page.locator('.tiles a').click();
+	await page.locator('.tile a').click();
 	await page.getByRole('button', { name: 'Adjust photo' }).click();
 	await press(page, 'Reset');
 	await expect(zoom(page)).toHaveValue('1');
@@ -187,12 +187,20 @@ test('a chosen photo is moved and zoomed by dragging, the wheel, and two fingers
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 	await press(page, 'Use this');
 	await page.getByRole('button', { name: 'Save 1 photo' }).click();
-	await expect(page.locator('.portrait image:not(.backdrop)')).toBeVisible();
-	// The large photo is only for screens narrower than the desktop layout.
-	if (test.info().project.name === 'desktop') await page.setViewportSize({ width: 1000, height: 800 });
+	await expect(page.locator('.portrait image')).toBeVisible();
 	await page.goto('/');
-	const [photo, words] = [await lead(page).boundingBox(), await page.locator('.lead-words').boundingBox()];
-	expect((photo?.y ?? 0) + (photo?.height ?? 0)).toBeLessThanOrEqual((words?.y ?? 0) + 1);
+	// The photo fills its side of the card, and never covers the words.
+	const [card, photo, words] = [
+		await page.locator('.animal-card').boundingBox(), await lead(page).boundingBox(), await page.locator('.card-words').boundingBox()
+	];
+	if (!card || !photo || !words) throw new Error('No card');
+	if (test.info().project.name === 'phone') {
+		expect(Math.abs(photo.width - card.width)).toBeLessThan(3);
+		expect(photo.y + photo.height).toBeLessThanOrEqual(words.y + 1);
+	} else {
+		expect(Math.abs(photo.height - card.height)).toBeLessThan(3);
+		expect(photo.x + photo.width).toBeLessThanOrEqual(words.x + 1);
+	}
 	await page.waitForLoadState('networkidle');
 	await page.screenshot({ path: join(pictures, `adjust-home-${test.info().project.name}.png`) });
 });

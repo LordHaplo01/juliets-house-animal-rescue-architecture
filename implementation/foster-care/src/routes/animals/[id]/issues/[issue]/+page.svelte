@@ -65,7 +65,7 @@
 	<section class="history" aria-labelledby="check-ins">
 		<div class="title-row">
 			<h2 id="check-ins">Check-ins</h2>
-			{#if issue.canChange && !issue.removed}<a class="button quiet compact" href="{base}/link"><Icon name="plus" />Link saved updates</a>{/if}
+			{#if issue.canChange && !issue.removed}<a class="button quiet" href="{base}/link"><Icon name="plus" />Link saved updates</a>{/if}
 		</div>
 		<ul class="entries">
 			{#each issue.timeline as item (item.kind === 'status' ? item.id : item.checkIn.id)}

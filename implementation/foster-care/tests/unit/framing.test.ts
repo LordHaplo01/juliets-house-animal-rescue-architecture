@@ -6,24 +6,36 @@ const views = [0, 1, 2, 3].flatMap((turns) =>
 	[1, 1.3, 2.4, closest].flatMap((zoom) => [[0, 0], [0.5, 0.5], [0.8, 0.1], [1, 1]].map(([x = 0, y = 0]) => ({ turns, zoom, x, y })))
 );
 
-test('every shape shows all of the chosen area, and more of the photo before any backdrop', () => {
+test('the photo fills every shape, with the chosen area in the middle', () => {
 	for (const photo of photos) {
 		for (const view of views) {
 			const framing = framingOf(view, photo);
 			const side = turnedSize(photo, view.turns);
-			for (const shape of [0.4, 0.75, 0.87, 1, 16 / 9, 2, 3]) {
+			const area = { x: framing.x * side.width, y: framing.y * side.height, width: framing.width * side.width, height: framing.height * side.height };
+			for (const shape of [0.4, 0.8, 0.9, 1, 1.6, 2, 3]) {
 				const box = visibleBox(framing, photo, shape);
 				expect(box.width / box.height).toBeCloseTo(shape);
-				expect(box.x).toBeLessThanOrEqual(framing.x * side.width + 0.01);
-				expect(box.y).toBeLessThanOrEqual(framing.y * side.height + 0.01);
-				expect(box.x + box.width).toBeGreaterThanOrEqual((framing.x + framing.width) * side.width - 0.01);
-				expect(box.y + box.height).toBeGreaterThanOrEqual((framing.y + framing.height) * side.height - 0.01);
-				// It leaves the photo only when it is larger than the photo.
-				if (box.width <= side.width) expect([box.x >= -0.01, box.x + box.width <= side.width + 0.01]).toEqual([true, true]);
-				if (box.height <= side.height) expect([box.y >= -0.01, box.y + box.height <= side.height + 0.01]).toEqual([true, true]);
+				// There is never an empty place beside the photo.
+				expect(box.x).toBeGreaterThanOrEqual(-0.01);
+				expect(box.y).toBeGreaterThanOrEqual(-0.01);
+				expect(box.x + box.width).toBeLessThanOrEqual(side.width + 0.01);
+				expect(box.y + box.height).toBeLessThanOrEqual(side.height + 0.01);
+				// The area is trimmed only where the photo has no more to show.
+				const needed = Math.max(area.width, area.height * shape);
+				if (needed <= side.width && needed / shape <= side.height) {
+					expect(box.x).toBeLessThanOrEqual(area.x + 0.01);
+					expect(box.y).toBeLessThanOrEqual(area.y + 0.01);
+					expect(box.x + box.width).toBeGreaterThanOrEqual(area.x + area.width - 0.01);
+					expect(box.y + box.height).toBeGreaterThanOrEqual(area.y + area.height - 0.01);
+				}
 			}
+			// While adjusting, all of the chosen area is shown.
+			const square = visibleBox(framing, photo, 1, true);
+			expect(square.width).toBeGreaterThanOrEqual(Math.max(area.width, area.height) - 0.01);
 		}
 	}
+	// Until someone chooses, it is the middle.
+	expect(visibleBox(wholePhoto, { width: 1200, height: 1600 }, 1)).toEqual({ x: 0, y: 200, width: 1200, height: 1200 });
 });
 
 test('an adjustment opens again exactly as it was saved', () => {

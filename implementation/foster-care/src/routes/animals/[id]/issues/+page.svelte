@@ -17,7 +17,7 @@
 	<p class="crumb"><a href="/animals/{issues.animal.id}"><Icon name="back" />{issues.animal.name}</a></p>
 	<div class="title-row">
 		<h1>Health issues</h1>
-		{#if issues.canChange}<a class="button quiet compact" href="/animals/{issues.animal.id}/issues/add"><Icon name="plus" />Add issue</a>{/if}
+		{#if issues.canChange}<a class="button quiet" href="/animals/{issues.animal.id}/issues/add"><Icon name="plus" />Add issue</a>{/if}
 	</div>
 	{#each lists.filter((list) => list.items.length) as list (list.title)}
 		<h2 class="list-title">{list.title}</h2>

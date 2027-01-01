@@ -28,7 +28,7 @@ test('follows an issue from the first photo until it is resolved, and reopens it
 	await expect(page.locator('.saved-lines')).toContainText('Scratched at breakfast');
 
 	await page.goto(address);
-	await page.getByRole('link', { name: 'Add issue' }).click();
+	await page.getByRole('link', { name: 'Report a health issue' }).click();
 	await save(page);
 	await expect(page.getByText('Add a title, such as “Nose injury”.')).toBeVisible();
 	await page.getByLabel('Title').fill('Nose injury');
@@ -61,15 +61,14 @@ test('follows an issue from the first photo until it is resolved, and reopens it
 	await page.goto(address);
 	await expect(page.locator('.issue')).toContainText('Watching · Checked today');
 	await page.goto('/');
-	await expect(page.locator(test.info().project.name === 'phone' ? '.lead' : '.animal-table').first()).toContainText(
-		test.info().project.name === 'phone' ? '1 open issue' : 'Nose injury'
-	);
+	await expect(page.locator('.animal-card').first()).toContainText('Nose injury, watching');
 	await page.goto(address);
 	await page.locator('.issue').click();
 	await page.getByRole('button', { name: 'Resolved' }).click();
 	await expect(page.getByText(/Changed from Watching to Resolved by/)).toBeVisible();
 	await page.goto(address);
 	await expect(page.locator('.issue')).toHaveCount(0);
+	await expect(page.locator('.health-issues')).toContainText('None open.');
 	await page.getByRole('link', { name: 'Past issues (1)' }).click();
 	await page.locator('.issue').click();
 	await page.getByRole('button', { name: 'Open', exact: true }).click();
@@ -98,7 +97,7 @@ test('issues work without scripts', async ({ app, browser }) => {
 	await page.locator('input[type=file]').setInputFiles({ buffer, name: 'photo.jpg', mimeType: 'image/jpeg' });
 	await save(page);
 	await expect(page.getByRole('heading', { name: 'Cough' })).toBeVisible();
-	await expect(page.locator('.tiles li')).toHaveCount(1);
+	await expect(page.locator('.tile')).toHaveCount(1);
 	await page.getByRole('button', { name: 'Resolved' }).click();
 	await expect(page.getByText(/Changed from Open to Resolved by/)).toBeVisible();
 	await context.close();

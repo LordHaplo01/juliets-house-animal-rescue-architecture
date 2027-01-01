@@ -11,58 +11,65 @@
 	}
 	let { animal, care, weights }: Props = $props();
 	const base = $derived(`/animals/${animal.id}`);
+	// Weight has its own panel, with the chart.
 	const weight = $derived(care.latest.find((item) => item.id === 'weight'));
-	const first = $derived(care.latest.filter((item) => item.first && item.id !== 'weight'));
-	const others = $derived(care.latest.filter((item) => !item.first && item.id !== 'weight'));
+	const today = $derived(care.latest.filter((item) => item.today && item.id !== 'weight'));
+	const remaining = $derived(care.latest.filter((item) => !item.today && item.id !== 'weight'));
 	const link = (item: { id: string }) => `${base}/updates/add?metric=${item.id}#${item.id}`;
 </script>
 
-{#snippet latest(item: CareRecord['latest'][number])}
-	<span class="metric-name">{item.label}</span>
-	<span class="metric-value">
-		{#if item.text}
-			<strong>{item.text}</strong>
-			{#if item.urgent}<span class="urgent-mark"><Icon name="alert" />Marked urgent</span>{/if}
-			<span class="soft">{item.when}</span>
-		{:else}
-			<span class="soft">Not recorded</span>
-		{/if}
-	</span>
+{#snippet urgent()}<span class="urgent-mark"><Icon name="alert" />Marked urgent</span>{/snippet}
+
+{#snippet last(item: CareRecord['latest'][number])}
+	<!-- The last known value is never hidden. -->
+	<span>{item.label}{#if item.text}: {item.text}, {item.when}{:else if !care.canChange}: Not recorded{/if}</span>
+	{#if item.urgent}{@render urgent()}{/if}
 {/snippet}
 
-{#snippet metrics(items: CareRecord['latest'])}
-	<ul class="metrics">
-		{#each items as item (item.id)}
-			<li>
-				{#if care.canChange}<a class="metric" href={link(item)}>{@render latest(item)}<Icon name="next" /></a>
-				{:else}<span class="metric">{@render latest(item)}</span>{/if}
-			</li>
-		{/each}
-	</ul>
-{/snippet}
-
-<section class="health" aria-labelledby="health">
-	<h2 id="health" class="health-title">Health</h2>
-	{#if weight}
-		<div class="weight-area">
-			<div class="latest-weight">
-				<div>
-					<span class="soft">{weight.label}</span>
-					{#if weight.text}<strong>{weight.text}</strong><span class="soft">{weight.when}</span>{:else}<span>Not recorded</span>{/if}
-					{#if weights.change}<span class="change">{weights.change}</span>{/if}
-				</div>
-				{#if care.canChange}<a class="button" href={link(weight)}><Icon name="plus" />Log</a>{/if}
-			</div>
-			<WeightChart history={weights} {base} />
-		</div>
+<section class="panel today" aria-labelledby="today">
+	<div class="title-row">
+		<h2 id="today">Today</h2>
+		<span class="soft">{care.todayAt ?? 'Nothing here yet'}</span>
+	</div>
+	{#if today.length}
+		<ul class="results">
+			{#each today as item (item.id)}
+				<!-- Green only repeats what the words say. -->
+				<li class={['result', item.ordinary && 'ordinary']}>
+					<span>{item.label}</span>
+					<strong>{item.text}</strong>
+					{#if item.urgent}{@render urgent()}{/if}
+				</li>
+			{/each}
+		</ul>
 	{/if}
-	{@render metrics(first)}
-	{#if others.length}
-		<details class="more">
-			<summary>More</summary>
-			{@render metrics(others)}
-		</details>
-		<!-- A tall screen has room for all of them. Styles show one or the other. -->
-		<div class="tall-only">{@render metrics(others)}</div>
+	{#if remaining.length}
+		<h3>Not logged yet</h3>
+		<ul class="remaining">
+			{#each remaining as item (item.id)}
+				<li>
+					{#if care.canChange}<a href={link(item)}>{@render last(item)}</a>
+					{:else}<span class="plain-result">{@render last(item)}</span>{/if}
+				</li>
+			{/each}
+		</ul>
 	{/if}
 </section>
+
+{#if weight}
+	<section class="panel weight-area" aria-labelledby="weight">
+		<div class="latest-weight">
+			<div>
+				<h2 id="weight">{weight.label}</h2>
+				{#if weight.text}
+					<p class="weight-now"><strong>{weight.text}</strong> <span class="soft">{weight.when}</span></p>
+					{#if weights.change}<p>{weights.change}</p>{/if}
+				{:else}
+					<p class="soft">None yet. The chart starts with the third weight.</p>
+				{/if}
+			</div>
+			{#if care.canChange}<a class="button quiet" href={link(weight)}>Log weight</a>{/if}
+		</div>
+		{#if weight.text}<WeightChart history={weights} {base} />{/if}
+	</section>
+{/if}

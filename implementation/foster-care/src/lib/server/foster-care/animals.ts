@@ -19,7 +19,7 @@ import type { Person } from '../platform/people.ts';
 import type { PhotoPreparation } from '../platform/photo-preparation.ts';
 import type { Settings } from '../platform/settings.ts';
 import { can, type Fostered, requirePermission } from './permissions.ts';
-import { type DayOfPhotos, displayPhotos, photosByDay, type ShownPhoto } from './photos.ts';
+import { displayPhotos, photosOfAnimal, type PhotoTile, type ShownPhoto } from './photos.ts';
 import { ChangedElsewhereError, InputError, isId, NotFoundError, requireId } from './problems.ts';
 
 /** What the services use. The running application provides it, and so do tests and local commands. */
@@ -330,13 +330,15 @@ export async function editAnimal(
 export interface AnimalPage {
 	id: string;
 	name: string;
-	/** "Cat, about 9 weeks (estimated)". Blank if neither is known. */
-	summary: string;
 	personalLine: string | null;
+	/** Only what is known, such as the age and color */
 	details: { label: string; value: string }[];
 	litter: { name: string; mates: { id: string; name: string; photo: ShownPhoto | null }[] } | null;
 	photo: ShownPhoto | null;
-	days: DayOfPhotos[];
+	/** Newest first */
+	photos: PhotoTile[];
+	/** False if neither a birthday nor an estimate is recorded. */
+	ageKnown: boolean;
 	/** How many removed photos can be restored. Always 0 for someone who can't restore them. */
 	removed: number;
 	/** A photo is still being prepared, so the page should look again soon. */
@@ -376,9 +378,12 @@ export async function getAnimalPage(
 			).rows
 		: [];
 	const shown = await displayPhotos(database, [animalId, ...mates.map((mate) => mate.id)], timeZone);
-	const { days, removed, preparing } = await photosByDay(database, animalId, timeZone, now);
+	const { photos, removed, preparing } = await photosOfAnimal(database, animalId, timeZone);
 
+	const age = row.birthDate ? describeAge(row.birthDate, row.estimated, dateIn(timeZone, now)) : '';
 	const details = [
+		{ label: 'Kind', value: row.species && row.species !== 'other' && speciesNames[row.species as Species] },
+		{ label: 'Age', value: age.charAt(0).toUpperCase() + age.slice(1) },
 		{ label: 'Sex', value: row.sex && sexNames[row.sex as Sex] },
 		{ label: 'Color or markings', value: row.markings },
 		// An estimate is a rough age, so an exact-looking date would mislead.
@@ -387,20 +392,17 @@ export async function getAnimalPage(
 		{ label: 'Foster', value: row.fosterId === person.id ? null : row.fosterName }
 	].filter((detail) => detail.value);
 
-	const kind = row.species && row.species !== 'other' ? speciesNames[row.species as Species] : '';
-	const age = row.birthDate ? describeAge(row.birthDate, row.estimated, dateIn(timeZone, now)) : '';
-	const summary = [kind, age].filter(Boolean).join(', ');
 	return {
 		id: row.id,
 		name: row.name,
-		summary: summary.charAt(0).toUpperCase() + summary.slice(1),
 		personalLine: row.personalLine,
 		details,
 		litter: mates.length
 			? { name: row.litterName, mates: mates.map((mate) => ({ ...mate, photo: shown.get(mate.id) ?? null })) }
 			: null,
 		photo: shown.get(animalId) ?? null,
-		days,
+		photos,
+		ageKnown: row.birthDate !== null,
 		removed: canChange ? removed : 0,
 		preparing,
 		canChange

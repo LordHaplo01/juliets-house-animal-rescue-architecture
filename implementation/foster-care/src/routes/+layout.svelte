@@ -1,21 +1,26 @@
 <script lang="ts">
 	import '../app.css';
-	import AppearanceChoice from '#lib/components/AppearanceChoice.svelte';
+	import { page } from '$app/state';
+	import AccountMenu from '#lib/components/AccountMenu.svelte';
 
 	let { data, children } = $props();
+	const path = $derived(page.url.pathname);
+	const current = $derived(path === '/' ? 'page' : path.startsWith('/animals') ? 'true' : undefined);
 </script>
 
 <a class="skip" href="#content">Skip to content</a>
 <header class="site">
-	<p class="site-name"><a href="/">Foster Care</a></p>
-	<p class="organization">{data.organization}</p>
+	<div class="inside">
+		<div class="brand">
+			<p class="site-name">{#if data.person}<a href="/">Foster Care</a>{:else}Foster Care{/if}</p>
+			<p class="organization">{data.organization}</p>
+		</div>
+		{#if data.person}
+			<nav class="main-links" aria-label="Main"><a href="/" aria-current={current}>Animals</a></nav>
+			<AccountMenu person={data.person} />
+		{/if}
+	</div>
 </header>
 <main id="content" tabindex="-1">
 	{@render children()}
 </main>
-<footer class="site">
-	<AppearanceChoice />
-	{#if data.signedIn}
-		<form method="POST" action="/sign-out"><button class="plain" type="submit">Sign out</button></form>
-	{/if}
-</footer>

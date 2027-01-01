@@ -28,6 +28,18 @@ test('has the agreed choices', () => {
 	]);
 });
 
+test('only clearly ordinary choices are marked, and never an urgent or added one', () => {
+	const ordinary = (more = '') =>
+		metrics(more).flatMap((metric) => metric.choices.filter((choice) => choice.ordinary).map((choice) => `${metric.id}: ${choice.label}`));
+	const agreed = [
+		'eating: Ate well', 'stool: Firm', 'urine: Usual amount', 'eyes_nose: Clear', 'energy: Playful', 'energy: Normal',
+		'skin_coat: Looks healthy', 'ears: Clean', 'mouth_gums: Pink', 'belly: Soft', 'vomiting: None'
+	];
+	expect(ordinary()).toEqual(agreed);
+	const more = `${contact}health: { metrics: { stool: { choices: { firm: { urgent: helper }, new_kind: { label: New kind } } } } }\n`;
+	expect(ordinary(more)).toEqual(agreed.filter((choice) => choice !== 'stool: Firm'));
+});
+
 test('settings can change labels, order, choices, and limits, and mark a choice urgent', () => {
 	const more = `${contact}health:
   shownFirst: [stool, weight]

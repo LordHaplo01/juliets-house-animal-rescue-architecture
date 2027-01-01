@@ -256,7 +256,7 @@ test('an update moves to the right animal with its photos and history, and can b
 	expect(page).toMatchObject({ note: 'Very hungry', recordedBy: foster.name, movedFrom: { id: wrong, name: 'Wrong' }, earlier: [{ note: 'Hungry' }] });
 	expect(page.photos.map((item) => item.id)).toEqual([photoId]);
 	expect(await getPhotoPage(resources, foster, right, photoId)).toMatchObject({ caption: 'Dinner', pinned: false });
-	expect(await getAnimalPage(resources, foster, wrong)).toMatchObject({ days: [], photo: null });
+	expect(await getAnimalPage(resources, foster, wrong)).toMatchObject({ photos: [], photo: null });
 
 	// It counts only for the right animal, and both histories say so.
 	expect(await latest(foster, right, 'weight')).toBe('2 lb 3 oz');
@@ -350,4 +350,47 @@ test('an update with only photos is allowed, and does not appear as an empty ent
 	await add(foster, animal, {}, { withPhotos: true });
 	expect(await read(foster, animal)).toMatchObject({ any: false, days: [] });
 	expect((await getHome(resources, foster)).animals[0]?.status).toBe('Added today');
+});
+
+test("today's results are apart from the last known ones, and only one ordinary choice is marked ordinary", async () => {
+	const foster = await care.person('foster');
+	const animal = await care.animal(foster);
+	const now = new Date('2026-07-01T16:00:00Z');
+	// Late in the evening in New York is already the next day in UTC.
+	await add(foster, animal, { ...at('2026-06-30T23:30'), stool: ['firm'], eating: ['ate_little'] }, { now });
+	await add(foster, animal, { ...at('2026-07-01T08:10'), eating: ['ate_well'], eyes_nose: ['watery', 'sneezing'], medication: ['Eye drops'] }, { now });
+	await add(foster, animal, { ...at('2026-07-01T09:30'), ...pounds('2', '3') }, { now });
+	const record = await read(foster, animal, { now });
+	const shown = (id: string) => record.latest.find((item) => item.id === id);
+	expect(shown('eating')).toMatchObject({ text: 'Ate well', today: true, ordinary: true });
+	expect(shown('eyes_nose')).toMatchObject({ text: 'Watery, Sneezing', today: true, ordinary: false });
+	expect(shown('medication')).toMatchObject({ today: true, ordinary: false });
+	expect(shown('weight')).toMatchObject({ today: true, ordinary: false });
+	expect(shown('stool')).toMatchObject({ text: 'Firm', when: 'yesterday', today: false, ordinary: true });
+	expect(shown('ears')).toMatchObject({ text: null, when: null, today: false, ordinary: false });
+	expect(record.todayAt).toBe('8:10 AM');
+	expect(record.days.flatMap((day) => day.items).map((item) => item.summary)).toEqual([
+		'Weight 2 lb 3 oz', 'Ate well, eyes and nose watery and sneezing, medication: Eye drops', 'Ate very little, stool firm'
+	]);
+});
+
+test('Home lists the 8 newest updates and photos of the person\'s own animals', async () => {
+	const foster = await care.person('foster');
+	const other = await care.person('foster');
+	const now = new Date('2026-07-01T16:00:00Z');
+	const animal = await care.animal(foster, { name: 'Mine' });
+	await add(other, await care.animal(other, { name: 'Theirs' }), { note: ['Not listed'] }, { now });
+	expect((await getHome(resources, foster, now)).recent).toEqual([]);
+	await addPhoto(resources, foster, animal, { file: asFile(await phonePhoto('jpeg')), caption: '', taken: '2026-06-30T10:00', requestKey: randomUUID() }, now);
+	await add(foster, animal, { ...at('2026-07-01T08:00'), note: ['Private words'] }, { now });
+	const removed = await add(foster, animal, { ...at('2026-07-01T08:30'), stool: ['soft'] }, { now });
+	await add(foster, animal, { ...at('2026-07-01T09:00'), eating: ['ate_well'], energy: ['playful'] }, { now });
+	await removeOrRestoreUpdate(resources, foster, animal, removed, 'remove');
+	expect((await getHome(resources, foster, now)).recent.map(({ name, text, when }) => [name, text, when])).toEqual([
+		['Mine', 'ate well, playful', 'Today, 9:00 AM'],
+		['Mine', 'was updated', 'Today, 8:00 AM'],
+		['Mine', 'has a photo', 'Yesterday, 10:00 AM']
+	]);
+	for (let count = 0; count < 8; count++) await add(foster, animal, { energy: ['normal'] }, { now });
+	expect((await getHome(resources, foster, now)).recent.map((item) => item.text)).toEqual(Array(8).fill('energy normal'));
 });

@@ -13,8 +13,8 @@ import { drawPicture } from './made-up-pictures.ts';
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 
-/** A made-up cat with a littermate, four open issues, every metric, a full chart, and photos. */
-export async function addFilledAnimal(app: TestApplication, personId: string): Promise<string> {
+/** A made-up cat with a littermate, four open issues, every metric, a full chart, and photos. Its newest results can be from an earlier day. */
+export async function addFilledAnimal(app: TestApplication, personId: string, newestDaysAgo = 0): Promise<string> {
 	const { SETTINGS_FILE = '', PHOTO_DIRECTORY = '' } = app.environment;
 	const { settings } = loadSettings(SETTINGS_FILE);
 	const documents = new DocumentStore(PHOTO_DIRECTORY, 25 * 1024 ** 2);
@@ -35,14 +35,14 @@ export async function addFilledAnimal(app: TestApplication, personId: string): P
 	}
 	for (let day = 20; day > 0; day--) {
 		const fields = { weightUnit: ['pounds'], pounds: ['2'], ounces: [String(12 - day / 2)], requestKey: [randomUUID()] };
-		await addUpdate(resources, person, animal, { ...fields, ...(day % 5 === 0 && { issue: [issues[day % 4]!], note: ['Healing well, and the edges look clean.'] }) }, { now: daysAgo(day) });
+		await addUpdate(resources, person, animal, { ...fields, ...(day % 5 === 0 && { issue: [issues[day % 4]!], note: ['Healing well, and the edges look clean.'] }) }, { now: daysAgo(day + newestDaysAgo) });
 	}
 	await addUpdate(resources, person, animal, {
 		weightUnit: ['pounds'], pounds: ['2'], ounces: ['12'], temperatureUnit: ['fahrenheit'], temperature: ['101.5'],
 		eating: ['ate_well'], stool: ['soft'], urine: ['usual'], eyes_nose: ['watery', 'sneezing'], energy: ['playful'],
 		skin_coat: ['healthy'], ears: ['clean'], mouth_gums: ['pink'], belly: ['soft'], vomiting: ['none'], medication: ['Eye drops'],
 		issue: [issues[0]!], requestKey: [randomUUID()]
-	});
+	}, { now: daysAgo(newestDaysAgo) });
 	const coat = madeUpAnimals[0]!.coat;
 	for (const [index, pose] of (['portrait', 'sitting', 'sleeping', 'portrait', 'sitting'] as const).entries()) {
 		const file = new File([new Uint8Array(await drawPicture({ coat, pose, scene: index % 2 ? 'evening' : 'garden' }))], 'drawing');

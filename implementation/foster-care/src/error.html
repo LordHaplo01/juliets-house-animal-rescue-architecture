@@ -5,10 +5,39 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
 		<title>Foster Care</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				font: 106.25%/1.5 system-ui, sans-serif;
+			}
+			body {
+				margin: 0;
+				background: light-dark(#eef1f6, #121a2d);
+				color: light-dark(#1b2745, #edf1fa);
+			}
+			header {
+				padding: 1.1rem 1.5rem;
+				background: light-dark(#22386b, #0d1424);
+				color: #ffffff;
+				font-size: 1.35rem;
+				font-weight: 700;
+			}
+			main {
+				max-width: 36rem;
+				margin: 2rem auto;
+				padding: 0 1.25rem;
+			}
+			a {
+				color: light-dark(#22386b, #a9c0f5);
+			}
+		</style>
 	</head>
 	<body>
-		<h1>%sveltekit.error.message%</h1>
-		<p>Nothing you saved earlier is lost. Try again in a few minutes.</p>
-		<p><a href="/">Try again</a></p>
+		<header>Foster Care</header>
+		<main>
+			<h1>%sveltekit.error.message%</h1>
+			<p>Nothing you saved earlier is lost. Try again in a few minutes.</p>
+			<p><a href="/">Try again</a></p>
+		</main>
 	</body>
 </html>

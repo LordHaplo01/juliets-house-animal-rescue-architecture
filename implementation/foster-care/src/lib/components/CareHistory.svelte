@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { CareRecord, HistoryFilter } from '#lib/server/foster-care/updates.ts';
 	import Lines from './Lines.svelte';
 
@@ -9,16 +10,22 @@
 	}
 	let { animal, care, filters }: Props = $props();
 	const base = $derived(`/animals/${animal.id}`);
+	// Without scripts, a button sends the choice.
+	let ready = $state(false);
+	onMount(() => void (ready = true));
 </script>
 
 {#if care.any}
 	<section class="history" id="history" aria-labelledby="history-title">
-		<h2 id="history-title">History</h2>
-		<nav class="filters" aria-label="Show in history">
-			{#each filters as [filter, label] (filter)}
-				<a href="{base}{filter === 'all' ? '' : `?show=${filter}`}#history" aria-current={care.filter === filter ? 'true' : undefined} data-sveltekit-noscroll>{label}</a>
-			{/each}
-		</nav>
+		<div class="title-row">
+			<h2 id="history-title">History</h2>
+			<form class="filter" action="{base}#history" data-sveltekit-noscroll data-sveltekit-keepfocus>
+				<select name="show" aria-label="Show in history" value={care.filter} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
+					{#each filters as [filter, label] (filter)}<option value={filter}>{label}</option>{/each}
+				</select>
+				{#if !ready}<button class="quiet">Show</button>{/if}
+			</form>
+		</div>
 		{#each care.days as day (day.label)}
 			<h3>{day.label}</h3>
 			<ul class="entries">
@@ -33,7 +40,8 @@
 							<!-- One tap opens it for editing. -->
 							<a class="entry" href="{base}/updates/{item.id}{care.canChange ? '/edit' : ''}">
 								<span class="soft">{item.time}</span>
-								<Lines lines={item.lines} note={item.note} />
+								<Lines lines={item.lines.filter((line) => line.urgent)} note={item.note} />
+								{#if item.summary}<span class={['line', item.note && 'soft']}>{item.summary}</span>{/if}
 							</a>
 							{#if item.edited || item.movedFrom || item.issues.length}
 								<p class="entry-notes">

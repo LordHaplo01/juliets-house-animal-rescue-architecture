@@ -41,7 +41,6 @@ for (const scheme of ['light', 'dark'] as const) {
 		await page.emulateMedia({ colorScheme: scheme });
 
 		const check = async (name: string) => {
-			await expect(page.getByRole('group', { name: 'Appearance' })).toBeVisible();
 			const { violations } = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
 				.analyze();
@@ -93,7 +92,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		await page.getByRole('link', { name: 'Edit Biscuit' }).click();
 		await check('edit-animal');
 		await page.goto('/');
-		await page.getByRole('link', { name: 'Add a photo of Pickle' }).click();
+		await page.getByRole('link', { name: 'Add photo of Pickle' }).click();
 		await expect(page.getByText('Choose photos')).toBeVisible();
 		await check('add-photo');
 
@@ -131,6 +130,8 @@ for (const scheme of ['light', 'dark'] as const) {
 			await add(from, to);
 			await page.goto('/');
 			await expect(page.getByRole('link', { name: /^Kitten \d+/ })).toHaveCount(to);
+			// With more than 8, the table takes the place of the cards.
+			await expect(page.locator('.animal-card')).toHaveCount(to > 8 ? 0 : to);
 			await check(`home-with-${to}`);
 		}
 		// The browser reports the form that was refused on purpose, and nothing else.

@@ -2,7 +2,7 @@ import type { Pool } from 'pg';
 import { describeWeight, describeWeightChange, gramsInOunce } from '../../weight.ts';
 import { type Change, recordChange } from '../platform/change-history.ts';
 import { type Transaction, transaction } from '../platform/database.ts';
-import { describeDay, describeDayBriefly, describeTime, parseLocalTime, writeLocalTime } from '../platform/dates.ts';
+import { dateIn, describeDay, describeDayBriefly, describeTime, parseLocalTime, writeLocalTime } from '../platform/dates.ts';
 import type { Person } from '../platform/people.ts';
 import type { Settings } from '../platform/settings.ts';
 import { findFostered, latestFoster, type Resources } from './animals.ts';
@@ -60,6 +60,22 @@ export function describeEntries(entries: Entry[], settings: Settings): Line[] {
 			.map((entry) => (entry.value === null ? (entry.words ?? entry.label) : describeNumber(metric.id, entry.value, settings.organization)));
 		return [{ metric: metric.id, label: metric.label, text: words.join(', '), urgent: own.some((entry) => entry.urgent) }];
 	});
+}
+
+/** Starts a word in the middle of a sentence. Something like "KMR" stays as it is. */
+const lower = (words: string) => (/^\p{Lu}\p{Ll}/u.test(words) ? words.charAt(0).toLowerCase() + words.slice(1) : words);
+
+/** The same results in a few words: "ate well, playful, eyes and nose clear". */
+export function summarize(entries: Entry[], settings: Settings): string {
+	return describeEntries(entries, settings)
+		.map(({ metric, label, text }) => {
+			if (metric === 'medication') return `${lower(label)}: ${text}`;
+			const words = text.split(', ').map(lower).join(' and ');
+			// These say enough without their label, except "normal".
+			const clear = metric === 'eating' || (metric === 'energy' && !entries.some((entry) => entry.choice === 'normal'));
+			return clear ? words : `${lower(label)} ${words}`;
+		})
+		.join(', ');
 }
 
 export const describeWhen = (moment: Date, timeZone: string, now: Date) => `${describeDay(moment, timeZone, now)}, ${describeTime(moment, timeZone)}`;
@@ -608,6 +624,8 @@ export interface HistoryItem {
 	id: string;
 	time: string;
 	lines: Line[];
+	/** The lines in a few words */
+	summary: string;
 	note: string | null;
 	edited: boolean;
 	/** The health issues it is about */
@@ -619,7 +637,19 @@ export interface HistoryItem {
 
 export interface CareRecord {
 	/** Every metric, with its latest value and the day, or null if it was never recorded. */
-	latest: { id: string; label: string; first: boolean; text: string | null; when: string | null; urgent: boolean }[];
+	latest: {
+		id: string;
+		label: string;
+		text: string | null;
+		when: string | null;
+		/** Recorded today, in the organization's time zone */
+		today: boolean;
+		urgent: boolean;
+		/** One choice that is clearly ordinary. It describes what was recorded, not how the animal is. */
+		ordinary: boolean;
+	}[];
+	/** When the newest result from today was recorded, apart from weight, which is shown by itself */
+	todayAt: string | null;
 	days: { label: string; items: HistoryItem[] }[];
 	filter: HistoryFilter;
 	/** Whether there is any history, whatever the filter. */
@@ -650,18 +680,22 @@ export async function getCareRecord(
 		 WHERE m.place = 1 GROUP BY m.metric, m."occurredAt"`,
 		[animalId]
 	);
-	const latest = metricsFor(settings).map(({ id, label, first }) => {
+	const isToday = (moment: Date) => dateIn(timeZone, moment) === dateIn(timeZone, now);
+	const latest = metricsFor(settings).map(({ id, label, choices }) => {
 		const row = newest.rows.find((item) => item.metric === id);
+		const only: Entry | undefined = row?.entries.length === 1 ? row.entries[0] : undefined;
 		const line = row && describeEntries(row.entries, settings)[0];
 		return {
 			id,
 			label,
-			first,
 			text: line?.text ?? null,
 			when: row ? describeDayBriefly(row.occurredAt, timeZone, now) : null,
-			urgent: line?.urgent ?? false
+			today: row !== undefined && isToday(row.occurredAt),
+			urgent: line?.urgent ?? false,
+			ordinary: only !== undefined && !only.urgent && choices.some((choice) => choice.id === only.choice && choice.ordinary)
 		};
 	});
+	const times = newest.rows.filter((row) => row.metric !== 'weight' && isToday(row.occurredAt)).map((row) => row.occurredAt.getTime());
 
 	const { rows } = await database.query(
 		`SELECT u.id, u.occurred_at AS "occurredAt", u.note, u.version, u.moved_at AS "movedAt", ${entriesOf} AS entries, ${issuesOf} AS issues,
@@ -678,10 +712,12 @@ export async function getCareRecord(
 	for (const row of whole ? rows : rows.slice(0, shortHistory)) {
 		const label = describeDay(row.occurredAt, timeZone, now);
 		if (days.at(-1)?.label !== label) days.push({ label, items: [] });
+		const summary = summarize(row.entries, settings);
 		days.at(-1)?.items.push({
 			id: row.id,
 			time: describeTime(row.occurredAt, timeZone),
 			lines: describeEntries(row.entries, settings),
+			summary: summary.charAt(0).toUpperCase() + summary.slice(1),
 			note: row.note,
 			edited: row.version > 1,
 			issues: row.issues,
@@ -696,6 +732,7 @@ export async function getCareRecord(
 	);
 	return {
 		latest,
+		todayAt: times.length ? describeTime(new Date(Math.max(...times)), timeZone) : null,
 		days,
 		filter,
 		any: counts.rows[0].shown > 0,

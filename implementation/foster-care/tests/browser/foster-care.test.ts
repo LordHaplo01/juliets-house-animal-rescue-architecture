@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { withClient } from '../../scripts/postgres.ts';
 import { addPerson } from '../../src/lib/server/platform/people.ts';
 import { expect, runNode, test } from './application.ts';
-import { linkedPerson, newAccount, signIn } from './people.ts';
+import { accountButton, linkedPerson, newAccount, signIn, signOut } from './people.ts';
 
 test.beforeEach(({ app }) => newAccount(app));
 
@@ -30,11 +30,10 @@ test('a new account is refused, linked by command, signed in, and signed out', a
 	expect(await app.command('sign-in:link', [code, number])).toMatchObject({ code: 0 });
 
 	await signIn(page);
-	await expect(page.getByRole('heading', { name: `Hello, ${name}` })).toBeVisible();
-	await page.getByRole('button', { name: 'Sign out' }).click();
-	await expect(page.getByText("You're signed out of Foster Care.")).toBeVisible();
+	await expect(accountButton(page)).toHaveAttribute('aria-label', `${name}, account and appearance`);
+	await signOut(page);
 	await page.goBack();
-	await expect(page.getByText(name)).toHaveCount(0);
+	await expect(accountButton(page)).toHaveCount(0);
 	await page.goto('/');
 	await expect(page).toHaveURL(/\/sign-in$/);
 
@@ -55,7 +54,7 @@ test('after a move, the first account to sign in is connected, and the next one 
 		await client.query('INSERT INTO platform.first_sign_in (person_id) VALUES ($1)', [id]);
 	});
 	await signIn(page);
-	await expect(page.getByRole('heading', { name: `Hello, ${name}` })).toBeVisible();
+	await expect(accountButton(page)).toHaveAttribute('aria-label', `${name}, account and appearance`);
 
 	await context.clearCookies();
 	newAccount(app);
@@ -233,7 +232,6 @@ for (const scheme of ['light', 'dark'] as const) {
 		await page.emulateMedia({ colorScheme: scheme });
 
 		const check = async (name: string) => {
-			await expect(page.getByRole('group', { name: 'Appearance' })).toBeVisible();
 			const { violations } = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
 				.analyze();
@@ -248,6 +246,9 @@ for (const scheme of ['light', 'dark'] as const) {
 		};
 
 		await page.goto('/sign-in?message=signed-out');
+		// The bar has no links or account button here.
+		await expect(page.locator('header.site')).toContainText('Foster Care');
+		await expect(page.locator('header.site').locator('a, summary')).toHaveCount(0);
 		await check('sign-in');
 		await page.goto('/sign-in/start');
 		await expect(page.getByRole('heading', { name: "Your account isn't connected yet" })).toBeVisible();
@@ -255,6 +256,9 @@ for (const scheme of ['light', 'dark'] as const) {
 		await linkedPerson(app);
 		await signIn(page);
 		await check('home');
+		await accountButton(page).click();
+		await expect(page.getByRole('group', { name: 'Appearance' })).toBeVisible();
+		await check('account-menu');
 		expect(problems).toEqual([]);
 		await page.goto('/not-a-page');
 		await expect(page.getByRole('heading', { name: "This page doesn't exist" })).toBeVisible();
@@ -262,18 +266,21 @@ for (const scheme of ['light', 'dark'] as const) {
 	});
 }
 
-test('a chosen appearance stays after reloading, and can follow the device again', async ({ page }) => {
+test('a chosen appearance stays after reloading, and can follow the device again', async ({ app, page }) => {
+	await linkedPerson(app);
 	await page.emulateMedia({ colorScheme: 'light' });
-	await page.goto('/sign-in');
+	await signIn(page);
 	const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
 	const light = await background();
+	await accountButton(page).click();
 	await page.getByRole('radio', { name: 'Dark' }).check();
 	const dark = await background();
 	expect(dark).not.toBe(light);
 	await page.reload();
+	await accountButton(page).click();
 	await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
 	expect(await background()).toBe(dark);
-	await page.getByRole('radio', { name: 'Same as device' }).check();
+	await page.getByRole('radio', { name: 'Auto' }).check();
 	expect(await background()).toBe(light);
 });
 
@@ -283,12 +290,16 @@ test('everything works with a keyboard', async ({ app, page }) => {
 	await page.keyboard.press('Tab');
 	await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
 	await page.keyboard.press('Tab');
-	await expect(page.getByRole('link', { name: 'Foster Care' })).toBeFocused();
-	await page.keyboard.press('Tab');
 	await expect(page.getByRole('link', { name: 'Sign in' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('heading', { name: 'No animals yet' })).toBeVisible();
-	await page.getByRole('button', { name: 'Sign out' }).focus();
+	await accountButton(page).focus();
+	await page.keyboard.press('Enter');
+	// From the chosen appearance to "Sign out"
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('radio', { name: 'Auto' })).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'Sign out' })).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByText("You're signed out of Foster Care.")).toBeVisible();
 });
@@ -298,9 +309,57 @@ test('works without scripts', async ({ app, browser }) => {
 	const context = await browser.newContext({ baseURL: app.origin, javaScriptEnabled: false });
 	const page = await context.newPage();
 	await signIn(page);
+	await accountButton(page).click();
+	// Choosing an appearance needs scripts, so only signing out is offered.
+	await expect(page.getByRole('group', { name: 'Appearance' })).toHaveCount(0);
 	await page.getByRole('button', { name: 'Sign out' }).click();
 	await expect(page.getByText("You're signed out of Foster Care.")).toBeVisible();
 	await context.close();
+});
+
+test('the account menu closes with Escape and a click outside, and returns to its button', async ({ app, page }) => {
+	await linkedPerson(app);
+	await signIn(page);
+	const menu = page.locator('.account-menu');
+	const main = page.getByRole('navigation', { name: 'Main' });
+	// Intake belongs to a later piece.
+	await expect(main.getByRole('link')).toHaveText(['Animals']);
+	await expect(main.getByRole('link')).toHaveAttribute('aria-current', 'page');
+	await expect(page.locator('footer')).toHaveCount(0);
+	await expect(menu).toBeHidden();
+	await accountButton(page).click();
+	await page.getByRole('radio', { name: 'Auto' }).focus();
+	await page.keyboard.press('Escape');
+	await expect(menu).toBeHidden();
+	await expect(accountButton(page)).toBeFocused();
+	await accountButton(page).click();
+	await expect(menu).toBeVisible();
+	// Near its left edge, because the open menu covers part of it on a phone
+	await page.getByRole('heading', { name: 'Your fosters' }).click({ position: { x: 5, y: 5 } });
+	await expect(menu).toBeHidden();
+	await expect(accountButton(page)).toBeFocused();
+	// Selecting something else goes there instead.
+	await accountButton(page).click();
+	await page.getByRole('link', { name: 'Add animal' }).click();
+	await expect(page.getByRole('heading', { name: "Who's joining you?" })).toBeVisible();
+	await expect(menu).toBeHidden();
+	await expect(main.getByRole('link')).toHaveAttribute('aria-current', 'true');
+});
+
+test('the fonts come from the application', async ({ app, page }) => {
+	const fonts: string[] = [];
+	page.on('response', (response) => response.request().resourceType() === 'font' && fonts.push(response.url()));
+	await page.goto('/sign-in', { waitUntil: 'networkidle' });
+	const loaded = await page.evaluate(async () => {
+		await document.fonts.ready;
+		return [...document.fonts].filter((font) => font.status === 'loaded').map((font) => font.family.replaceAll('"', ''));
+	});
+	expect(loaded.sort()).toEqual(['Atkinson Hyperlegible Next', 'Bricolage Grotesque']);
+	expect(fonts).toHaveLength(2);
+	for (const font of fonts) expect(new URL(font).origin).toBe(app.origin);
+	for (const name of ['atkinson-hyperlegible-next', 'bricolage-grotesque']) {
+		expect(await (await page.request.get(`/licenses/${name}.txt`)).text()).toContain('SIL Open Font License');
+	}
 });
 
 test('the log has no names, accounts, addresses, or secrets', async ({ app, page }) => {

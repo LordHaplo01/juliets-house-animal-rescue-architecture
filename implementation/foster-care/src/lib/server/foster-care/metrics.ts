@@ -15,6 +15,8 @@ export interface Choice {
 	label: string;
 	/** Says that nothing is wrong, or that there is nothing to report, so it can't be combined with others. */
 	alone: boolean;
+	/** Clearly ordinary, so it can be shown in green. Never true for an urgent choice. */
+	ordinary: boolean;
 	/** No longer offered. Earlier entries keep it. */
 	retired: boolean;
 	/** Whom to call. Only an urgent choice has one. */
@@ -39,7 +41,7 @@ export interface Metric {
 	breakAfterDays: number;
 }
 
-type BuiltIn = { label: string; kind?: Metric['kind']; more?: true; one?: true; choices?: Record<string, string>; alone?: string } & Partial<
+type BuiltIn = { label: string; kind?: Metric['kind']; more?: true; one?: true; choices?: Record<string, string>; alone?: string; ordinary?: string[] } & Partial<
 	Pick<Metric, 'lowest' | 'highest' | 'askAtChange' | 'breakAfterDays'>
 >;
 
@@ -49,7 +51,8 @@ const builtIn: Record<string, BuiltIn> = {
 	eating: {
 		label: 'Eating',
 		one: true,
-		choices: { ate_well: 'Ate well', ate_some: 'Ate some', ate_little: 'Ate very little', did_not_eat: "Didn't eat" }
+		choices: { ate_well: 'Ate well', ate_some: 'Ate some', ate_little: 'Ate very little', did_not_eat: "Didn't eat" },
+		ordinary: ['ate_well']
 	},
 	stool: {
 		label: 'Stool',
@@ -62,7 +65,8 @@ const builtIn: Record<string, BuiltIn> = {
 			black_tarry: 'Black or tarry',
 			none_seen: 'None seen'
 		},
-		alone: 'none_seen'
+		alone: 'none_seen',
+		ordinary: ['firm']
 	},
 	urine: {
 		label: 'Urine',
@@ -74,30 +78,51 @@ const builtIn: Record<string, BuiltIn> = {
 			blood: 'Blood seen',
 			none_seen: 'None seen'
 		},
-		alone: 'none_seen'
+		alone: 'none_seen',
+		ordinary: ['usual']
 	},
 	eyes_nose: {
 		label: 'Eyes and nose',
 		choices: { clear: 'Clear', watery: 'Watery', discharge: 'Colored discharge', crusty: 'Crusty or swollen', sneezing: 'Sneezing' },
-		alone: 'clear'
+		alone: 'clear',
+		ordinary: ['clear']
 	},
-	energy: { label: 'Energy', one: true, choices: { playful: 'Playful', normal: 'Normal', quiet: 'Quiet', weak: 'Weak or hard to wake' } },
+	energy: {
+		label: 'Energy',
+		one: true,
+		choices: { playful: 'Playful', normal: 'Normal', quiet: 'Quiet', weak: 'Weak or hard to wake' },
+		ordinary: ['playful', 'normal']
+	},
 	temperature: { label: 'Temperature', kind: 'temperature', lowest: 32, highest: 43 },
 	skin_coat: {
 		label: 'Skin and coat',
 		more: true,
 		choices: { healthy: 'Looks healthy', fleas: 'Fleas', hair_loss: 'Hair loss', sores: 'Rash or sores' },
-		alone: 'healthy'
+		alone: 'healthy',
+		ordinary: ['healthy']
 	},
-	ears: { label: 'Ears', more: true, choices: { clean: 'Clean', dirty: 'Dirty', scratching: 'Scratching', red: 'Red or swollen' }, alone: 'clean' },
+	ears: {
+		label: 'Ears',
+		more: true,
+		choices: { clean: 'Clean', dirty: 'Dirty', scratching: 'Scratching', red: 'Red or swollen' },
+		alone: 'clean',
+		ordinary: ['clean']
+	},
 	mouth_gums: {
 		label: 'Mouth and gums',
 		more: true,
 		choices: { pink: 'Pink', pale: 'Pale', red: 'Red or sore', drooling: 'Drooling' },
-		alone: 'pink'
+		alone: 'pink',
+		ordinary: ['pink']
 	},
-	belly: { label: 'Belly', more: true, choices: { soft: 'Soft', round: 'Round', hard: 'Hard or swollen', sore: 'Sore' }, alone: 'soft' },
-	vomiting: { label: 'Vomiting', more: true, one: true, choices: { none: 'None', once: 'Once', more: 'More than once' } },
+	belly: {
+		label: 'Belly',
+		more: true,
+		choices: { soft: 'Soft', round: 'Round', hard: 'Hard or swollen', sore: 'Sore' },
+		alone: 'soft',
+		ordinary: ['soft']
+	},
+	vomiting: { label: 'Vomiting', more: true, one: true, choices: { none: 'None', once: 'Once', more: 'More than once' }, ordinary: ['none'] },
 	medication: { label: 'Medication', kind: 'words', more: true }
 };
 
@@ -143,7 +168,14 @@ function combine({ health, contacts }: Settings): Metric[] {
 			if (change?.urgent !== undefined && !contact) {
 				problems.push(`${setting}.choices.${choice}.urgent must name someone listed under contacts.`);
 			}
-			return { id: choice, label: label ?? '', alone: change?.alone ?? start.alone === choice, retired: change?.retired ?? false, contact };
+			return {
+				id: choice,
+				label: label ?? '',
+				alone: change?.alone ?? start.alone === choice,
+				ordinary: contact === null && (start.ordinary?.includes(choice) ?? false),
+				retired: change?.retired ?? false,
+				contact
+			};
 		});
 		const order = wanted.order ?? [];
 		if (order.some((choice) => !choices.some((item) => item.id === choice))) problems.push(`${setting}.order names something that is not a choice.`);

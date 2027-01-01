@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 
 	const choices = [
-		{ value: 'device', label: 'Same as device' },
+		{ value: 'device', label: 'Auto' },
 		{ value: 'light', label: 'Light' },
 		{ value: 'dark', label: 'Dark' }
 	];

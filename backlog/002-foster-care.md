@@ -4,7 +4,7 @@
 
 Solution Design
 
-Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, and health issues with the desktop layout and weight chart. One foster uses it. A redesign, piece 4c, and intake, piece 4d, are designed but not built.
+Architecture Review is complete, and the direction is accepted. The [Solution Design](../docs/solution-design/foster-care.md) is approved for step 1. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, and health issues with the desktop layout and weight chart. One foster uses it. A redesign, piece 4c, is built but not released. Intake, piece 4d, is designed but not built.
 
 Accepted decisions are recorded in these documents:
 
@@ -326,6 +326,6 @@ This repository is publicly mirrored. Use roles rather than personal names in do
 
 ## Next Steps
 
-1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, 3, and 4a are released. Build the redesign, piece 4c, and release it before starting intake, piece 4d. The two-container version is running. The operator still needs to choose a reliable way to back up the database before anyone other than the first foster relies on Foster Care, but this does not block a release. First install on a new server is a [later item](003-foster-care-first-install.md).
+1. Build step 1 in the small pieces listed in the Solution Design. Pieces 1a, 2, 1b, 3, and 4a are released. The redesign, piece 4c, is built. Release it before starting intake, piece 4d. The two-container version is running. The operator still needs to choose a reliable way to back up the database before anyone other than the first foster relies on Foster Care, but this does not block a release. First install on a new server is a [later item](003-foster-care-first-install.md).
 2. Ask the organization to answer its open questions. Urgent choices and contacts are needed first. No choice is marked urgent until the Health Director confirms them.
 3. Add workflow and sequence diagrams as the design is settled.

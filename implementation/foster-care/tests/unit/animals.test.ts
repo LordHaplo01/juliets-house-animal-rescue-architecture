@@ -24,12 +24,12 @@ test('needs only a name, and shows nothing about what is blank', async () => {
 	expect(await getAnimalPage(resources, foster, id)).toEqual({
 		id,
 		name: 'Gray kitten',
-		summary: '',
 		personalLine: null,
 		details: [],
 		litter: null,
 		photo: null,
-		days: [],
+		photos: [],
+		ageKnown: false,
 		removed: 0,
 		preparing: false,
 		canChange: true
@@ -61,9 +61,11 @@ test('shows everything that is filled in', async () => {
 	});
 	const page = await getAnimalPage(resources, foster, id);
 	expect(page).toMatchObject({
-		summary: 'Cat, about 9 weeks (estimated)',
 		personalLine: 'Loud',
+		ageKnown: true,
 		details: [
+			{ label: 'Kind', value: 'Cat' },
+			{ label: 'Age', value: 'About 9 weeks (estimated)' },
 			{ label: 'Sex', value: 'Female' },
 			{ label: 'Color or markings', value: 'Calico <b>' },
 			{ label: 'Litter', value: 'Test litter' }
@@ -72,11 +74,10 @@ test('shows everything that is filled in', async () => {
 	});
 	const exact = await care.animal(foster, { birth: 'exact', birthDate: '2024-02-29', species: 'other' });
 	expect((await getAnimalPage(resources, foster, exact, new Date('2026-12-31T12:00:00Z')))).toMatchObject({
-		summary: '2 years',
-		details: [{ label: 'Birthday', value: 'February 29, 2024' }]
+		details: [{ label: 'Age', value: '2 years' }, { label: 'Birthday', value: 'February 29, 2024' }]
 	});
 	const rough = await care.animal(foster, { birth: 'estimated', ageAmount: '5', ageUnit: 'months' });
-	expect((await getAnimalPage(resources, foster, rough)).summary).toBe('About 5 months (estimated)');
+	expect((await getAnimalPage(resources, foster, rough)).details).toEqual([{ label: 'Age', value: 'About 5 months (estimated)' }]);
 });
 
 test('explains each field that needs fixing', async () => {

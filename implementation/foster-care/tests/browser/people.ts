@@ -25,5 +25,14 @@ export async function linkedPerson(app: TestApplication, name = 'Test Foster', r
 export async function signIn(page: Page) {
 	await page.goto('/');
 	await page.getByRole('link', { name: 'Sign in' }).click();
-	await expect(page.getByRole('heading', { name: /^Hello, / })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Your fosters' })).toBeVisible();
+}
+
+/** The round button with the person's initial. Browsers give it a role that differs, so it is found by its class. */
+export const accountButton = (page: Page) => page.locator('.account summary');
+
+export async function signOut(page: Page) {
+	await accountButton(page).click();
+	await page.getByRole('button', { name: 'Sign out' }).click();
+	await expect(page.getByText("You're signed out of Foster Care.")).toBeVisible();
 }

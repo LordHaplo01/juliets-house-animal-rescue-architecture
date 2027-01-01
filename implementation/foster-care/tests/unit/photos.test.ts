@@ -83,7 +83,7 @@ test('keeps a HEIC photo without showing it, and never uses it as the display ph
 	const photo = await add(foster, animal, heic);
 	const page = await getAnimalPage(resources, foster, animal);
 	expect(page.photo?.id).toBe(shown);
-	expect(page.days[0]?.photos[0]).toMatchObject({ id: photo, state: 'unsupported', photo: null });
+	expect(page.photos[0]).toMatchObject({ id: photo, state: 'unsupported', photo: null });
 	expect(page.preparing).toBe(false);
 	expect((await documentOf(photo)).original_type).toBe('image/heic');
 	await expect(read(foster, photo)).rejects.toBeInstanceOf(NotFoundError);
@@ -107,7 +107,7 @@ test('refuses files that are not photos or are too large, and leaves nothing beh
 	}
 	expect(care.files('originals')).toHaveLength(before);
 	expect(care.files('incoming')).toEqual([]);
-	expect((await getAnimalPage(resources, foster, animal)).days).toEqual([]);
+	expect((await getAnimalPage(resources, foster, animal)).photos).toEqual([]);
 });
 
 test('a photo that can’t be prepared is kept, and can be tried again', async () => {
@@ -165,7 +165,7 @@ test('the same photo sent twice is saved once', async () => {
 	await expect(addPhoto(resources, foster, other, photo)).rejects.toBeInstanceOf(NotFoundError);
 });
 
-test('photos are listed by the day they were taken, and the newest is shown unless one is pinned', async () => {
+test('photos are listed from newest to oldest, and the newest is shown unless one is pinned', async () => {
 	const foster = await care.person('foster');
 	const animal = await care.animal(foster, { name: 'Dated' });
 	const now = new Date('2026-07-01T16:00:00Z');
@@ -180,13 +180,9 @@ test('photos are listed by the day they were taken, and the newest is shown unle
 	const middle = await at('2026-06-30T23:59');
 	const read = () => getAnimalPage(resources, foster, animal, now);
 	const page = await read();
-	expect(page.days.map((day) => [day.label, day.photos.map((item) => item.id)])).toEqual([
-		['Today', [newest]],
-		['Yesterday', [middle]],
-		['December 24, 2025', [older]]
-	]);
+	expect(page.photos.map((item) => item.id)).toEqual([newest, middle, older]);
 	expect(page.photo).toMatchObject({ id: newest, alt: 'On the sofa' });
-	expect(page.days[1]?.photos[0]?.photo?.alt).toMatch(/^Dated, /);
+	expect(page.photos[1]?.photo?.alt).toMatch(/^Dated, /);
 
 	await changePhoto(resources, foster, animal, older, 'pin');
 	await changePhoto(resources, foster, animal, older, 'pin');
@@ -226,7 +222,7 @@ test('a removed photo is hidden from everyone who can’t restore it', async () 
 	await changePhoto(resources, foster, animal, first, 'remove');
 	const page = await getAnimalPage(resources, foster, animal);
 	expect(page).toMatchObject({ removed: 1, photo: { id: second } });
-	expect(page.days.flatMap((day) => day.photos).map((item) => item.id)).toEqual([second]);
+	expect(page.photos.map((item) => item.id)).toEqual([second]);
 	expect((await getRemovedPhotos(resources, foster, animal)).photos.map((item) => item.id)).toEqual([first]);
 	expect((await getAnimalPage(resources, visitor, animal)).removed).toBe(0);
 	await expect(read(visitor, first, 'small')).rejects.toBeInstanceOf(NotFoundError);

@@ -5,6 +5,7 @@ import { latestFoster, type Resources, shortStatus } from './animals.ts';
 import type { IssueName } from './issue-links.ts';
 import { can, requirePermission } from './permissions.ts';
 import { displayPhotos, type ShownPhoto } from './photos.ts';
+import { describeWhen, entriesOf, summarize } from './updates.ts';
 import { latestChange, weightsOf } from './weights.ts';
 
 export interface AnimalCard {
@@ -16,17 +17,29 @@ export interface AnimalCard {
 	canAddUpdate: boolean;
 	weight: { text: string; when: string; change: string | null } | null;
 	/** Health issues that are not resolved, open ones first */
-	issues: IssueName[];
+	issues: (IssueName & { status: 'open' | 'watching' })[];
+}
+
+/** One of the newest updates or photos */
+export interface Activity {
+	id: string;
+	name: string;
+	/** "ate well, playful" or "has a photo", after the name */
+	text: string;
+	when: string;
 }
 
 export interface Home {
-	personName: string;
 	/** The person's own animals. The first has the newest photo. */
 	animals: AnimalCard[];
 	/** Everyone who is signed in can view every animal, so these are listed separately. */
 	others: AnimalCard[];
+	/** From the person's own animals, newest first */
+	recent: Activity[];
 	canAddAnimal: boolean;
 }
+
+const recentActivity = 8;
 
 export async function getHome(
 	{ database, settings }: Pick<Resources, 'database' | 'settings'>,
@@ -38,7 +51,7 @@ export async function getHome(
 	const { rows } = await database.query(
 		`SELECT a.id, a.name, a.created_at AS "addedAt", ${latestFoster} AS "fosterId", newest.occurred_at AS photo,
 			latest.occurred_at AS update, coalesce(latest.weighed, false) AS weighed,
-			(SELECT coalesce(json_agg(json_build_object('id', i.id, 'title', i.title) ORDER BY i.status = 'watching', i.recorded_at DESC, i.id), '[]'::json)
+			(SELECT coalesce(json_agg(json_build_object('id', i.id, 'title', i.title, 'status', i.status) ORDER BY i.status = 'watching', i.recorded_at DESC, i.id), '[]'::json)
 			 FROM foster_care.health_issue i WHERE i.animal_id = a.id AND i.removed_at IS NULL AND i.status <> 'resolved') AS issues
 		 FROM platform.animal a JOIN foster_care.foster_profile p ON p.animal_id = a.id
 		 LEFT JOIN LATERAL (
@@ -80,10 +93,28 @@ export async function getHome(
 			weight: lastWeight(row.id),
 			issues: row.issues
 		}));
+	const own = rows.filter((row) => row.fosterId === person.id);
+	// Photos stay when their update is removed, and a moved update counts for the other animal.
+	const newest = await database.query(
+		`SELECT * FROM (
+			SELECT u.id, a.name, u.occurred_at AS "occurredAt", u.recorded_at AS "recordedAt", u.removed_at IS NULL AND u.note IS NOT NULL AS noted,
+				CASE WHEN u.removed_at IS NULL THEN ${entriesOf} ELSE '[]'::json END AS entries,
+				(SELECT count(*)::int FROM foster_care.update_photo ph WHERE ph.update_id = u.id AND ph.removed_at IS NULL) AS photos
+			FROM foster_care.care_update u JOIN platform.animal a ON a.id = u.animal_id
+			WHERE u.animal_id = ANY($1::uuid[]) AND u.moved_to IS NULL
+		 ) r WHERE r.noted OR r.photos > 0 OR json_array_length(r.entries) > 0
+		 ORDER BY r."occurredAt" DESC, r."recordedAt" DESC, r.id LIMIT $2`,
+		[own.map((row) => row.id), recentActivity]
+	);
+	const recent = newest.rows.map((row): Activity => {
+		const photos = row.photos && `has ${row.photos === 1 ? 'a photo' : `${row.photos} photos`}`;
+		const text = summarize(row.entries, settings) || photos || 'was updated';
+		return { id: row.id, name: row.name, text, when: describeWhen(row.occurredAt, timeZone, now) };
+	});
 	return {
-		personName: person.name,
-		animals: cards(rows.filter((row) => row.fosterId === person.id)),
+		animals: cards(own),
 		others: cards(rows.filter((row) => row.fosterId !== person.id)),
+		recent,
 		canAddAnimal: can(person, 'add animal')
 	};
 }

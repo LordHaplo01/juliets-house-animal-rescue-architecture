@@ -10,7 +10,7 @@ The capability document is authoritative for business rules. This document cover
 
 Approved for step 1 on 2026-12-30. Pieces 1a, 2, 1b, 3, and 4a are released and running on the server as of 2027-01-01: the foundation, animals and photos, the server version, updates, and health issues with the desktop layout and weight chart. All tests run in the server's image build. The server runs the two-container version, confirmed by the owner on 2027-01-01.
 
-Two pieces are designed but not built. The owner approved the mockup of the redesign, piece 4c, on 2027-01-01. The design of [Intake](#intake), piece 4d, was approved the same day. Steps 2 to 4 each need their own approved design.
+The redesign, piece 4c, is built but not released. The owner approved its mockup on 2027-01-01. The design of [Intake](#intake), piece 4d, was approved the same day, and it is not built. Steps 2 to 4 each need their own approved design.
 
 ## Audience
 
@@ -227,7 +227,7 @@ A photo of an injury therefore doesn't become an animal's picture on its own, bu
 
 ## Animal Page
 
-Wide screens have three columns: who the animal is, measurements, and history with photos.
+Wide screens have three columns: who the animal is, measurements with photos below them, and history.
 
 ```text
 +--------------------------------------------------------------------------------+
@@ -241,37 +241,42 @@ Wide screens have three columns: who the animal is, measurements, and history wi
 | |            | | TODAY                          8:10 AM |  Yesterday           |
 | +------------+ | +------------+ +------------+          |  Soft stool          |
 | "Falls asleep  | | Eating     | | Energy     |          |                      |
-|  in the bowl"  | | Ate well   | | Playful    |          | PHOTOS               |
-| Age   9 weeks  | +------------+ +------------+          | +-----+ +-----+      |
-|       (est.)   | Not logged yet                         | |     | |     |      |
-| Sex   Female   | [ Stool: Soft, yesterday ] [ Urine ]   | +-----+ +-----+      |
-|                | [ Temperature ] [ Ears ] ...           | +-----+ +-----+      |
-| LITTERMATES    +----------------------------------------+ |     | | Add |      |
-| ( ) Pepper     | WEIGHT 2 lb 0.1 oz  [ chart ] [ Log ]  | +-----+ +-----+      |
+|  in the bowl"  | | Ate well   | | Playful    |          |                      |
+| Age   9 weeks  | +------------+ +------------+          |                      |
+|       (est.)   | Not logged yet                         |                      |
+| Sex   Female   | [ Stool: Soft, yesterday ] [ Urine ]   |                      |
+|                | [ Temperature ] [ Ears ] ...           |                      |
+| LITTERMATES    +----------------------------------------+                      |
+| ( ) Pepper     | WEIGHT 2 lb 0.1 oz  [ chart ] [ Log ]  |                      |
+|                +----------------------------------------+                      |
+|                | PHOTOS                                 |                      |
+|                | +--------+ +--------+ +--------+       |                      |
+|                | |        | |        | |  Add   |       |                      |
+|                | +--------+ +--------+ +--------+       |                      |
 +----------------+----------------------------------------+----------------------+
 ```
 
 1. **Header:** a way back to Animals, the name, Edit, "Add photo", "Report a health issue", and "Add update" as the main action.
 2. **Who the animal is:** photo, the optional personal line, age, sex, color, litter, and littermates. If the age is unknown, the page suggests adding an estimate.
-3. **Open health issues:** first, in their own panel above Today, when there are any. When there are none, a small "None open" panel goes last in the column. Measurements never appear under a "Health issues" heading. See [Health Issues](#health-issues).
-4. **Today:** every result recorded today, in the organization's time zone. If a metric was recorded more than once, the latest is shown.
+3. **Open health issues:** first, in their own panel above Today, when there are any. When there are none, a small "None open" panel goes below Weight. Measurements never appear under a "Health issues" heading. See [Health Issues](#health-issues).
+4. **Today:** every result recorded today, in the organization's time zone. Weight has its own panel below and isn't repeated here. If a metric was recorded more than once, the latest is shown.
 5. **Not logged yet:** one button for each remaining metric. It opens the update form at that metric. When there is an older result, the button includes it and its date, such as "Stool: Soft, yesterday". **The last known value is never hidden.** Every metric is visible, with no "More".
 6. **Weight:** latest value, change, chart, and "Log weight". With no weights, one short line takes the place of the chart.
-7. **History:** a plain list by date, filtered with one select list. Without scripts, the list is a small form with a button. It has no likes, comments, or feed features.
-8. **Photos:** a grid, newest first, with an "Add" tile.
+7. **Photos:** a grid below Weight and any "None open" panel, newest first, with an "Add" tile.
+8. **History:** a plain list by date, filtered with one select list. Without scripts, the list is a small form with a button. It has no likes, comments, or feed features.
 
 Someone who can't change the animal sees the same information without the buttons. Under "Not logged yet", they see plain text, and metrics that were never recorded say "Not recorded".
 
 The care schedule is added in piece 6, between Today and Weight. "Ask for help" is added in step 2 and is not shown as a disabled button before then.
 
-**On a phone,** everything is in one column in this order: photo and identity, open issues, Today, weight, history, and photos. "Add update" and "Add photo" stay within reach at the bottom of the screen.
+**On a phone,** everything is in one column in this order: photo and identity, open issues, Today, weight, photos, and history. "Add update" and "Add photo" stay within reach at the bottom of the screen.
 
 ## Desktop Layout
 
 | Width | Animal Page | Home |
 | --- | --- | --- |
 | Below 700 pixels | One column | Cards stacked, photo on top |
-| 700 to 1180 pixels | Two columns, with history and photos below | Wide cards |
+| 700 to 1180 pixels | Two columns, with history below | Wide cards |
 | Above 1180 pixels | Three columns | Wide cards with Recent activity |
 
 - **The no-scrolling rule:** on a 1920x1080 screen, open issues, today's results, the last known value of every other metric, and weight with its chart are visible without scrolling. It holds for up to four open issues. More issues are still listed, but may push the rest down. There is one exception, at the smallest size below.
@@ -281,7 +286,7 @@ The care schedule is added in piece 6, between Today and Weight. "Ask for help" 
 - **Very wide screens** keep the same three columns within the 1800 pixel limit. This replaces the earlier full-width rule and the fourth column.
 - **Tall screens**, such as one turned on its side, are tested with a page area of 1440x2400, where nothing may overflow or be cut off.
 - Nothing floats over the content.
-- The keyboard and a screen reader follow the columns from left to right: identity, measurements, and then history and photos.
+- The keyboard and a screen reader follow the columns from left to right: identity, measurements with photos, and then history.
 
 ## Metrics
 
@@ -1232,7 +1237,7 @@ The local database and photos are kept in the operator's private folder, outside
 
 # Build Order
 
-Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Pieces 3 and 4a followed, and all five are released and running on the server as of 2027-01-01. The redesign, 4c, comes next, then Intake, 4d. The letters are only names, so 4b comes after them. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
+Pieces 1a and 2 were built on a developer's computer, and piece 1b then put both on the server. Pieces 3 and 4a followed, and all five are released and running on the server as of 2027-01-01. The redesign, 4c, is built but not released. Intake, 4d, comes next. The letters are only names, so 4b comes after them. From piece 3 on, each piece is deployed and usable before the next begins. The foster reviews finished pages on a phone as they are built.
 
 | Piece | Result |
 | --- | --- |

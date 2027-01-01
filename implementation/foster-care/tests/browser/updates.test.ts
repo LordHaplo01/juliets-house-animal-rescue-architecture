@@ -22,8 +22,8 @@ test('saves an update, shows it in large text, and corrects it', async ({ app, p
 	await linkedPerson(app);
 	await signIn(page);
 	const address = await addAnimal(page, 'Pebble');
-	await expect(page.locator('.latest-weight')).toContainText('Not recorded');
-	await page.getByRole('link', { name: 'Log', exact: true }).click();
+	await expect(page.locator('.latest-weight')).toContainText('None yet');
+	await page.getByRole('link', { name: 'Log weight' }).click();
 
 	// The animal stays in sight, and number fields ask for a number keypad.
 	const which = page.locator('.which');
@@ -71,7 +71,7 @@ test('saves an update, shows it in large text, and corrects it', async ({ app, p
 	await page.getByRole('button', { name: 'Restore update' }).click();
 	await expect(page.getByRole('link', { name: 'Edit', exact: true })).toBeVisible();
 	await page.goto('/');
-	await expect(page.locator(test.info().project.name === 'phone' ? '.lead' : '.animal-table').first()).toContainText('Weighed today');
+	await expect(page.locator('.animal-card').first()).toContainText('Weighed today');
 });
 
 test('asks "Is this right?" and can still save', async ({ app, page }) => {
@@ -119,7 +119,7 @@ test('adds photos to an update, and moves all of it to the right animal', async 
 	await expect(page.getByText('On the scale')).toBeVisible();
 	await page.goto(wrong);
 	await expect(page.locator('.history')).toContainText('Moved to Noodle');
-	await expect(page.locator('.latest-weight')).toContainText('Not recorded');
+	await expect(page.locator('.latest-weight')).toContainText('None yet');
 	await page.goto(right);
 	await expect(page.locator('.history')).toContainText('Moved from Pebble');
 	await expect(page.locator('.latest-weight')).toContainText('14.5 oz');

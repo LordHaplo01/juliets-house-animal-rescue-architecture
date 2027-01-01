@@ -66,12 +66,19 @@ const tile = (row: any, timeZone: string): PhotoTile => ({
 	photo: shownPhoto(row, timeZone)
 });
 
-/** Each animal's display photo: the pinned one, or the newest that can be shown. */
+/** The photo belongs to a health issue or its check-ins. A resolved issue counts, and a removed one doesn't. */
+const aboutAnIssue = `EXISTS (SELECT FROM foster_care.issue_update l JOIN foster_care.health_issue i ON i.id = l.issue_id
+	WHERE l.update_id = ph.update_id AND i.removed_at IS NULL)`;
+
+/**
+ * Each animal's display photo: the pinned one, or the newest that can be shown. Photos of a
+ * health issue are used only when there is no other.
+ */
 export async function displayPhotos(database: Pool, animalIds: string[], timeZone: string): Promise<Map<string, ShownPhoto>> {
 	const { rows } = await database.query(
 		`SELECT DISTINCT ON (ph.animal_id) ${photoColumns} FROM ${photoTables}
 		 WHERE ph.animal_id = ANY($1) AND ph.removed_at IS NULL AND d.processing_state = 'ready'
-		 ORDER BY ph.animal_id, (p.pinned_photo_id IS NOT DISTINCT FROM ph.id) DESC, ${newestFirst}`,
+		 ORDER BY ph.animal_id, (p.pinned_photo_id IS NOT DISTINCT FROM ph.id) DESC, ${aboutAnIssue}, ${newestFirst}`,
 		[animalIds]
 	);
 	return new Map(rows.flatMap((row) => {
@@ -90,13 +97,14 @@ function byDay(rows: any[], timeZone: string, now: Date): DayOfPhotos[] {
 	return days;
 }
 
-export async function photosByDay(database: Pool, animalId: string, timeZone: string, now: Date) {
+/** All of an animal's photos, newest first. */
+export async function photosOfAnimal(database: Pool, animalId: string, timeZone: string) {
 	const { rows } = await database.query(
 		`SELECT ${photoColumns} FROM ${photoTables} WHERE ph.animal_id = $1 ORDER BY ${newestFirst}`,
 		[animalId]
 	);
 	const visible = rows.filter((row) => !row.removedAt);
-	return { days: byDay(visible, timeZone, now), removed: rows.length - visible.length, preparing: visible.some((row) => row.state === 'waiting') };
+	return { photos: visible.map((row) => tile(row, timeZone)), removed: rows.length - visible.length, preparing: visible.some((row) => row.state === 'waiting') };
 }
 
 /** The photos that belong to one update, without removed ones. */
